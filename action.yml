@@ -1,8 +1,8 @@
-name: Iris Companion
+name: Iris Profile Companion
 description: A small robot for your GitHub profile who cheers when you ship, start something new or get a star.
 author: Girin Chutia
 branding:
-  icon: smile
+  icon: heart
   color: orange
 
 inputs:
