@@ -2,7 +2,7 @@
 
 Iris is a small guy who lives at the top of your GitHub profile. It cheers when you ship something, start a project or get a star. Then it looks after a small plant that grows when you commit, listens to music and reads the news. Sometimes a butterfly sits on your name.
 
-<img alt="A light profile card with a name and role on the left. On the right, a small round robot winks with a thumbs up and says: 3 new updates shipped this week, total 8 this month" src="examples/confident/light.svg" width="830">
+<img alt="A light profile card with a name and role on the left. On the right, a small round robot winks with a thumbs up and says: 3 updates shipped this week, 8 this month" src="examples/confident/light.svg" width="830">
 
 It has a dark side too:
 
@@ -51,10 +51,10 @@ Your own moments come first, and stay for about 12 hours. A holiday stays all da
 | When | Iris | and says |
 | :-- | :-- | :-- |
 | It's one of your holidays | dances and throws confetti | "happy new year!" |
-| You merged a pull request | does a flip, and winks as check marks pop up | "3 new updates shipped this week, total 8 this month" |
-| It fixed a bug | does the same, and a ladybug walks by | "a bug got fixed!" |
+| You merged a pull request | does a flip, and winks as check marks pop up | "3 updates shipped this week, 8 this month" |
+| It fixed a bug | does the same, and a ladybug walks by | "a bug got fixed! the ladybug can stay" |
 | You made a new repository | hops, then jumps and spins as plus signs pop up | "a new project just started!" |
-| Someone starred your work | dances as little stars pop up | "thanks for the star, octocat!" |
+| Someone starred your work | dances as little stars pop up | "a new star! thank you, octocat" |
 
 Then it goes on, in rounds of about two and a half minutes:
 
@@ -62,8 +62,8 @@ Then it goes on, in rounds of about two and a half minutes:
 | :-- | :-- |
 | says hi, tells what's fresh from your GitHub: updates, commits and stars, and claps for the stars | 44 seconds |
 | waters its plant, and stays to see it grow | 22 seconds |
-| puts on its headphones and listens to two songs that fit the day | 40 seconds |
-| reads four headlines in the newspaper, if you turned on the news | 40 seconds |
+| puts on its headphones and listens to a song that fits the day | 40 seconds |
+| reads its top five headlines in the newspaper, if you turned on the news | 50 seconds |
 
 In between it looks around, stretches or sways, in a new order every day. Late at night, from 10 to 5, it listens to something quiet with its eyes closed. An update is a pull request that you merged.
 
@@ -163,7 +163,7 @@ Each line is a moment and a song, like `night: O Sanam by Lucky Ali`.
 | `star` | For a day after someone starred your work |
 | `night` | From 10 at night to 5 in the morning |
 
-Every new card has two other songs, and one only comes back after all the others in its list had their turn. The more songs you add, the longer that takes. Iris has 78 of its own, Indian and English pop. Your list takes their place. A card can't play sound, so visitors only see the title.
+Every new card has another song, and it only comes back after all the others in its list had their turn. The more songs you add, the longer that takes. Iris has 78 of its own, Indian and English pop. Your list takes their place. A card can't play sound, so visitors only see the title.
 
 ### Holidays
 
@@ -171,11 +171,11 @@ One per line: the month, the day, and what Iris says. Add the year if the date m
 
 ### News
 
-With `news: on`, Iris keeps the ten most popular stories on [Hacker News](https://news.ycombinator.com), and reads the first four of them on the card. Nobody checks the headlines before they are on your profile, so use `skip` for words you don't want there.
+With `news: on`, Iris picks the top five stories on [Hacker News](https://news.ycombinator.com), without questions, quiet stories and words you don't want, and reads them on the card. Nobody checks the headlines before they are on your profile, so use `skip` for words you don't want there.
 
 There are two ways to let people open the stories. Use one or both.
 
-**Link the card.** A click opens a page with all ten, which Iris keeps for you:
+**Link the card.** A click opens a page with all five, which Iris keeps for you:
 
 ```html
 <a href="iris/news.md">
@@ -183,7 +183,7 @@ There are two ways to let people open the stories. Use one or both.
 </a>
 ```
 
-**Show a list.** Add these two lines to your README where you want it. Visitors see "What Iris is reading today", and can open it:
+**Show a list.** Add these two lines to your README where you want it. Visitors see "Top 5 news curated by Iris today", and can open it:
 
 ```html
 <!-- iris:news -->
@@ -226,6 +226,6 @@ This saves `dark.svg` and `light.svg` in a folder called `iris`. The moves are `
 
 ## Thanks
 
-- [Bricolage Grotesque](https://github.com/ateliertriay/bricolage) and [Geist Mono](https://github.com/vercel/geist-font) are the fonts, under the SIL Open Font License in `OFL.txt`.
+- [Bricolage Grotesque](https://github.com/ateliertriay/bricolage) is the font, under the SIL Open Font License in `OFL.txt`.
 
 The code is under the MIT license.

@@ -1,6 +1,6 @@
 """What Iris notices, and what it does about it. Your holidays and your own news come first.
 
-A round: hi and your numbers, the plant, some music and the news. At night the music is quiet.
+A round: hi and your numbers, the plant, a song and the news. At night the music is quiet.
 
 Visitors haven't seen the news, so whatever Iris says has to make sense on its own.
 Only public activity counts.
@@ -129,7 +129,7 @@ def language(found):
 # ---------------------------------------------------------------- the newspaper
 
 FRONT_PAGE = "https://hn.algolia.com/api/v1/search?tags=front_page&hitsPerPage=60"
-HEADLINES, POINTS, LONGEST = 10, 30, 95
+HEADLINES, POINTS, LONGEST = 5, 30, 95
 
 
 def plain(text):
@@ -141,7 +141,7 @@ def plain(text):
 
 
 def headlines(before, skip=(), read=fetch):
-    """The top ten of Hacker News as [title, link]. Questions, quiet stories and words you don't want are left out.
+    """The top five of Hacker News as [title, link]. Questions, quiet stories and words you don't want are left out.
 
     If it can't be read, Iris keeps yesterday's paper.
     """
@@ -255,8 +255,8 @@ def read_songs(text):
     return songs
 
 
-def playlist(songs, moments, user, now, most=2):
-    """A few different songs, one for each thing worth a song and then the usual ones. Stars mark the words in color.
+def playlist(songs, moments, user, now, most=1):
+    """The song for this card: for something worth a song, or else a usual one. Stars mark the words in color.
 
     Every list is played in an order of its own, on from where the last card stopped. So a song only comes back when
     the others have had their turn.
@@ -293,12 +293,12 @@ def news(found, user, stars=None):
         repo = pull["baseRepository"]
         if repo and not repo["isPrivate"] and not (profile(repo["name"]) and profile(repo["owner"]["login"])):
             bug = is_bug(pull)
-            yield pull["mergedAt"], "confident", "a *bug* got fixed!" if bug else "", bug
+            yield pull["mergedAt"], "confident", "a *bug* got *fixed!* the ladybug can stay" if bug else "", bug
     for repo in found["newest"]["nodes"]:
         if not profile(repo["name"]):
-            yield repo["createdAt"], "excited", "a *new* project just started!", False
+            yield repo["createdAt"], "excited", "a *new* *project* just started!", False
     if (stars or {}).get("latest"):
-        yield stars["latest"], "joyful", "thanks for the *star*, %s!" % stars["name"] if stars.get("name") else "thanks for the *star*!", False
+        yield stars["latest"], "joyful", "a new *star!* thank you, %s" % stars["name"] if stars.get("name") else "a new *star!* thank you", False
 
 
 def shipped(found, user, now):
@@ -306,21 +306,28 @@ def shipped(found, user, now):
     times = [one[0] for one in news(found, user) if one[1] == "confident"]
     week, month = (sum(time > stamp(now - since) for time in times) for since in (WEEK, MONTH))
     if week:
-        return "*%d* *new* *update%s* shipped this week, total *%d* this month" % (week, "s" * (week > 1), month)
+        return "*%d* *update%s* shipped this week" % (week, "s" * (week > 1)) + (", *%d* this month" % month if month > week else "")
     return "*%d* *update%s* shipped this month" % (month, "s" * (month > 1)) if month else ""
 
 
-OPENING, WATERING, MUSIC, READING, EACH, STORIES = 44, 22, 40, 40, 11, 4   # seconds for each part of the round, the most for one line, and how many headlines
+OPENING, WATERING, MUSIC, READING, EACH, STORIES = 44, 22, 40, 50, 11, HEADLINES   # seconds for each part of the round, the most for one line, and how many headlines
 
 
-HELLO = "hi, i'm *Iris!* here's what's new"
+HELLO = "hi, i'm *Iris!* "
+HELLOS = "i live up here", "i look after the plant", "here's what's new"   # the last one only when there is something
+
+
+def hello(user, now, worth=True):
+    """Another one every day."""
+    some = HELLOS if worth else HELLOS[:-1]
+    return HELLO + some[(now.toordinal() + len(user)) % len(some)]
 
 
 def cues(move, said):
     """What each line of the opening is about, for Iris to act on."""
     out = []
     for words in (words.replace("*", "") for words in said):
-        out.append("stars" if words.endswith("stars so far") else None if words.startswith("hi") else "main")
+        out.append("stars" if re.match(r"[\d,]+ stars\b", words) else None if words.startswith("hi") else "main")
     first = out.index("main") if "main" in out else None
     return [None if cue == "main" and (i != first or move == "chill") else cue for i, cue in enumerate(out)]
 
@@ -332,11 +339,11 @@ def fresh(name):
 
 
 def lines(move, said, songs=(), paper=(), water=True, name=""):
-    """The whole round, line by line: hi and your numbers, the plant, some music and the news. iris.play acts it out."""
+    """The whole round, line by line: hi and your numbers, the plant, a song and the news. iris.play acts it out."""
     said, stories = said[:4], [title for title, _ in paper][:STORIES]
     out = [dict(say=one, label=fresh(name) if i else "", cue=cue, lasts=min(EACH, OPENING / len(said))) for i, (one, cue) in enumerate(zip(said, cues(move, said)))]
     out += [dict(say="", label="", cue="water", lasts=WATERING)] * water   # no words: there is something to see
-    out += [dict(say=one, label="Iris is listening to", cue="music", lasts=MUSIC / len(songs)) for one in songs]
+    out += [dict(say=one, label="In Iris's headphones", cue="music", lasts=MUSIC / len(songs)) for one in songs]
     return out + [dict(say=one, label="Iris is reading", cue="news", lasts=READING / len(stories)) for one in stories]
 
 
@@ -345,9 +352,9 @@ def facts(found, user, now):
     commits, month = (found.get(since, {}).get("totalCommitContributions", 0) for since in ("contributionsCollection", "month"))
     stars = sum(repo["stargazerCount"] for repo in found["starred"]["nodes"])
     if commits >= GOOD_WEEK:
-        yield "*%d* commits this week" % commits + (", total *%d* this month" % month if month > commits else "")
+        yield "*%d* *commits* this week" % commits + (", *%d* this month" % month if month > commits else "")
     if stars >= GOOD_STARS:
-        yield "*%s* stars so far" % format(stars, ",")
+        yield "*%s* *stars* so far. i clap for every one" % format(stars, ",")
     if shipped(found, user, now):
         yield shipped(found, user, now)
 
@@ -355,6 +362,7 @@ def facts(found, user, now):
 def react(found, user, stars, holidays, now, paper=(), songs=None, name=""):
     """What Iris does now: how it starts, and every line of the round."""
     worth, bug = list(facts(found, user, now)), False
+    hi = hello(user, now, bool(worth))
     seen = sorted(news(found, user, stars), reverse=True)
     today = greeting(holidays, now.date())
     if today:
@@ -362,9 +370,9 @@ def react(found, user, stars, holidays, now, paper=(), songs=None, name=""):
     elif seen and seen[0][0] > stamp(now - NEWS):
         _, move, words, bug = seen[0]
         words = words or shipped(found, user, now)
-        said = [HELLO, words, *(one for one in worth if one != words)]
+        said = [hi, words, *(one for one in worth if one != words)]
     else:
-        move, said = "chill", [HELLO, *worth] if worth else ["hi, i'm *Iris!*"]
+        move, said = "chill", [hi, *worth]
     night = now.hour < 5 or now.hour >= 22
     lately = [one for one in seen if one[0] > stamp(now - SAME_DAY)]
     moments = ["night"] if night else [moment for moment, fits in (

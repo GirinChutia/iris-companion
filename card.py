@@ -10,6 +10,7 @@ import argparse
 import base64
 import datetime as dt
 import html
+import itertools
 import json
 import os
 import random
@@ -26,36 +27,47 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 W, H = 830, 300
 ROOM = 455   # how wide the big words can get before they reach the plant
 RIGHT = 786  # where Iris's words end: as far from the edge as the name is from the other one
-HOT = 'url(#hot)" stroke="url(#hot)" stroke-width=".45'   # words in color are a little bolder, too
-LETTER = .57 # every letter of Iris's own font is this wide
+MOST = 320   # and how long a line of them can be
+HOT = 'url(#hot)" stroke="url(#hot)" stroke-width=".6'   # words in color are a little bolder, too
 THEMES = {
-    "light": dict(paper="#f4f0e8", text="#26211f", quiet="#7b736c"),
+    "light": dict(paper="#f4f0e8", text="#26211f", quiet="#5a524c"),
     "dark": dict(paper="#151417", text="#f1ece4", quiet="#a29b97"),
 }
 
 
-def rows(words, most, size):
-    """At most two lines, about as long as each other. Anything longer is cut."""
-    lines = [[]]
-    for word in words:
-        if lines[-1] and (sum(len(one) + 1 for one, _ in lines[-1]) + len(word[0])) * LETTER * size > most:
-            lines.append([])
-        lines[-1].append(word)
-    if len(lines) == 2:
-        def longest(cut):
-            return max(sum(len(one) + 1 for one, _ in part) for part in (words[:cut], words[cut:]))
-        cut = min(range(1, len(words)), key=longest)
-        for i, (word, _) in enumerate(words[:-1], 1):   # better after a comma, if both halves fit
-            if word.endswith(",") and longest(i) * LETTER * size <= 312:
-                cut = i
-        return [words[:cut], words[cut:]]
-    return lines
+def wide(text, size=1.0):
+    """How long a line is. In another alphabet it is a guess, on the safe side."""
+    return sum(visitor.SLIM.get(letter, 1000 if letter > "\u2e80" else 640) for letter in text) * size / 1000
+
+
+def rows(words, size, most):
+    """The words in as few lines as they need, about as long as each other. Nothing if they don't fit."""
+    def longest(parts):
+        return max(wide(" ".join(word for word, _ in part), size) for part in parts)
+    for count in range(1, min(most, len(words)) + 1):
+        ways = [[words[a:b] for a, b in zip((0, *cuts), (*cuts, len(words)))] for cuts in itertools.combinations(range(1, len(words)), count - 1)]
+        fits = [parts for parts in ways if longest(parts) <= MOST]
+        if fits:   # better where you would take a breath, if both halves fit
+            return min([parts for parts in fits if count == 2 and parts[0][-1][0].endswith((",", ".", "!", "?"))] or fits, key=longest)
+    return None
+
+
+def fitted(words):
+    """How big the words can be, and their lines. Two lines, or three smaller ones for a long headline."""
+    for size, most in ((20, 2), (19, 2), (18, 2), (17, 2), (16, 3), (15, 3)):
+        parts = rows(words, size, most)
+        if parts:
+            return size, parts
+    while len(words) > 1 and not rows(words[:-1] + [("...", False)], 15, 3):
+        words = words[:-1]
+    words = words[:-1] + [("...", False)]
+    return 15, rows(words, 15, 3) or [words]
 
 
 def speak(lines, theme):
     """What Iris says, one thing after another, each word floating in on its own. *Stars* mark the words in color."""
     t, light = THEMES[theme], theme == "light"
-    hot = iris.mix(iris.LIMBS, "#7a2410", .28) if light else iris.mix(iris.LIMBS, "#ffffff", .15)
+    hot, violet = (iris.mix(iris.LIMBS, "#6a1024", .76), "#6238ab") if light else (iris.mix(iris.LIMBS, "#ffffff", .15), "#bda6ff")
     ink = iris.mix(t["text"], t["paper"], .06)
     total, start, out, above, times, spans = sum(one["lasts"] for one in lines), .5, "", "", [], []
     alone = len(lines) == 1
@@ -70,37 +82,30 @@ def speak(lines, theme):
         if not one["say"]:
             start += one["lasts"]
             continue
-        size, k = 14.5, kind(times, one["lasts"])
-        words = [(word.replace("*", ""), word.startswith("*")) for word in one["say"].split()]
-        fits = rows(words, 262, size)
-        while len(fits) > 2 and size > 12.9:
-            size -= .4
-            fits = rows(words, 300, size)
-        if len(fits) > 2:
-            fits = [fits[0], fits[1][:-1] + [("...", False)]]
-        step, hidden = size * 1.4, ' opacity="0"' if i else ""
-        bottom = 43 + (len(fits) - 1) * step if one["label"] else 58
+        k = kind(times, one["lasts"])
+        size, fits = fitted([(word.replace("*", ""), word.startswith("*")) for word in one["say"].split()])
+        step, hidden = size * 1.2, ' opacity="0"' if i else ""
+        first = 24 + step if one["label"] else 46
         count, art = 0, ""
         for n, row in enumerate(fits):
-            y = bottom - (len(fits) - 1 - n) * step
+            y = first + n * step
             text = " ".join(word for word, _ in row)
             if not visitor.knows(text):   # another alphabet: the visitor's own font, a line at a time
-                art += '<text class="i w%d" style="animation-delay:%.2fs" x="%s" y="%.1f" font-size="%.1f" text-anchor="end" fill="%s"%s>%s</text>' % (
+                art += '<text class="w%d" style="animation-delay:%.2fs" x="%s" y="%.1f" font-size="%.1f" text-anchor="end" fill="%s"%s>%s</text>' % (
                     k, start + .1 + n * .2, RIGHT, y, size, ink, hidden, html.escape(text))
                 continue
-            x = RIGHT - len(text) * LETTER * size
+            x = RIGHT - wide(text, size)
             for word, bright in row:
                 art += '<text class="i %s%d" style="animation-delay:%.2fs" x="%.1f" y="%.1f" font-size="%.1f" fill="%s"%s>%s</text>' % (
                     "b" if bright else "w", k, start + .1 + count * .18, x, y, size, HOT if bright else ink, hidden, html.escape(word))
-                x += (len(word) + 1) * LETTER * size
+                x += wide(word + " ", size)
                 count += 1
         out += art if alone else '<g class="t%d" style="animation-delay:%.2fs">%s</g>' % (k, start, art)
         if one["label"] and (not i or lines[i - 1]["label"] != one["label"]):   # a label stays for as long as it's true
             last = next((n for n in range(i, len(lines)) if lines[n]["label"] != one["label"]), len(lines))
-            above += '<text class="i l%d" style="animation-delay:%.2fs" x="%s" y="25" font-size="11.5" text-anchor="end" fill="%s"%s>%s</text>' % (
-                kind(spans, sum(other["lasts"] for other in lines[i:last])), start, RIGHT, t["quiet"], hidden, html.escape(one["label"]))
+            above += '<text class="%sl%d" style="animation-delay:%.2fs" x="%s" y="24" font-size="14" text-anchor="end" fill="%s"%s>%s</text>' % (
+                "i " * visitor.knows(one["label"]), kind(spans, sum(other["lasts"] for other in lines[i:last])), start, RIGHT, t["quiet"], hidden, html.escape(one["label"]))
         start += one["lasts"]
-    violet = "#7a4fc4" if light else "#bda6ff"
     above = ('<linearGradient id="hot" gradientUnits="userSpaceOnUse" x1="%d" x2="%d"><stop stop-color="%s"/><stop offset="1" stop-color="%s"/></linearGradient>' % (RIGHT - 270, RIGHT, hot, violet)) + above
     arrive = "opacity:0;transform:translateY(7px);animation-timing-function:cubic-bezier(.22,.8,.3,1)"
     css = "\n@keyframes arrive{from{%s}}" % arrive
@@ -123,25 +128,20 @@ def speak(lines, theme):
     return "<g>%s%s</g>" % (above, out), css
 
 
-def typeface(big, small):
-    """The fonts inside the card have the English alphabet. Anything else gets the visitor's own fonts."""
-    def face(name, file, weight):
-        with open(os.path.join(HERE, file), "rb") as f:
-            return '@font-face{font-family:%s;font-weight:%s;src:url(data:font/woff2;base64,%s) format("woff2")}\n' % (name, weight, base64.b64encode(f.read()).decode())
-    out = "text{font-family:system-ui,-apple-system,\"Segoe UI\",sans-serif;font-weight:500}"
-    if all(" " <= letter <= "~" or letter == "\u2019" for letter in big):
-        out = face("Bricolage", "bricolage.woff2", "200 800") + 'text{font-family:Bricolage,"Helvetica Neue",Arial,sans-serif;font-weight:500;font-kerning:none}'
-    if visitor.knows(small.replace("\n", "")):
-        return out + "\n" + face("Geist", "geistmono.woff2", 400) + ".i{font-family:Geist,ui-monospace,Menlo,monospace;font-weight:400;letter-spacing:-.03em}"
-    return out + "\n.i{font-family:ui-monospace,Menlo,Consolas,monospace;font-weight:400}"
+def typeface():
+    """The font inside the card has the English alphabet. Words in anything else get the visitor's own font."""
+    with open(os.path.join(HERE, "bricolage.woff2"), "rb") as f:
+        font = base64.b64encode(f.read()).decode()
+    return ('@font-face{font-family:Bricolage;font-weight:200 800;src:url(data:font/woff2;base64,%s) format("woff2")}\n'
+            'text{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;font-weight:500}.i{font-family:Bricolage,"Helvetica Neue",Arial,sans-serif;font-kerning:none}' % font)
 
 
-def line(words, x, y, size, color, more=""):
+def line(words, x, y, size, color):
     """One line of text, made smaller if it would run into the plant."""
     if not words:
         return ""
-    size = min(size, ROOM / (len(words) * .52))
-    return '<text x="%d" y="%d" font-size="%.1f" fill="%s"%s>%s</text>' % (x, y, size, color, more, html.escape(words))
+    size = min(size, ROOM / wide(words))
+    return '<text%s x="%d" y="%d" font-size="%.1f" fill="%s">%s</text>' % (' class="i"' * visitor.knows(words), x, y, size, color, html.escape(words))
 
 
 def title(name, y, color, dice):
@@ -155,7 +155,7 @@ def title(name, y, color, dice):
     soft, x, out = {seat[0] for seat in letters}, 44, ""
     for i, letter in enumerate(name):
         if letter != " ":
-            art = '<text class="letter" x="%.2f" y="%d" font-size="%.1f" fill="%s"%s;animation-delay:%.2fs">%s</text>' % (x, y, size, color, style, .15 + i * .045, html.escape(letter))
+            art = '<text class="i letter" x="%.2f" y="%d" font-size="%.1f" fill="%s"%s;animation-delay:%.2fs">%s</text>' % (x, y, size, color, style, .15 + i * .045, html.escape(letter))
             out += '<g class="d%d">%s</g>' % (i, art) if i in soft else art
         x += visitor.width(letter, size)
     return out, letters
@@ -181,14 +181,13 @@ def card(theme, me, scene, waterings=6, flower=None, seed=""):
         saying = (one["label"] + " " if one["label"] and (not i or one["label"] != lines[i - 1]["label"]) else "") + one["say"].replace("*", "")
         spoken += [saying] if saying not in spoken else []
     about = ". ".join(filter(None, (me["name"], me["role"], me["fields"]))) + ". Iris, a small robot, says: " + ". ".join(spoken)
-    big = me["name"] + me["role"] + me["fields"]
     below = line(me["role"], 46, 186 + lower, 20, t["text"]) + line(me["fields"], 46, (214 if me["role"] else 186) + lower, 16, t["quiet"])
     return f'''<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" role="img" aria-label="{html.escape(about)}">
 <style>
-{typeface(big, "".join(one["label"] + one["say"] for one in lines))}{talking}
+{typeface()}{talking}
 .letter{{animation:arrive .9s backwards}}.name{{animation:arrive 1.2s .2s backwards}}
 {iris.css(act)}{room.css(act, bug)}{flying}
-@media (prefers-reduced-motion:reduce){{*{{animation:none!important}}}}
+@media (prefers-reduced-motion:reduce){{*{{animation:none!important}}.sign1,.sign2,.sign3{{display:none}}}}
 </style>
 {iris.defs()}
 {room.defs(theme, flower)}
@@ -197,12 +196,12 @@ def card(theme, me, scene, waterings=6, flower=None, seed=""):
 <rect width="{W}" height="{H}" fill="{t["paper"]}"/>
 {room.behind(waters, waterings, flower, bug)}
 {shine}
-{name}{below}
 <g transform="translate({room.IRIS[0]} {room.IRIS[1]})">{iris.draw(act)}</g>
 {room.water(waters)}
+{room.grain(theme)}
+{name}{below}
 {words}
 {guest}
-{room.grain(theme)}
 </g>
 </svg>
 '''

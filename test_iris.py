@@ -2,6 +2,7 @@
 import datetime as dt
 import math
 import random
+import re
 import unittest
 import xml.dom.minidom
 
@@ -13,6 +14,7 @@ import visitor
 import world
 
 NOW = dt.datetime(2027, 2, 10, 14, tzinfo=dt.timezone.utc)   # an afternoon for watering
+HI, HI_ALONE = world.hello("Me", NOW), world.hello("Me", NOW, False)
 PUBLIC = {"name": "app", "isPrivate": False, "owner": {"login": "me"}}
 
 
@@ -44,10 +46,10 @@ def does(*args, **kwargs):
 
 class Reactions(unittest.TestCase):
     def test_an_ordinary_afternoon(self):
-        self.assertEqual(does(), ("chill", ["hi, i'm *Iris!*"]))
+        self.assertEqual(does(), ("chill", [HI_ALONE]))
 
     def test_your_news_stays_for_two_cards(self):
-        self.assertEqual(does(pulls=[(11, PUBLIC)]), ("confident", [world.HELLO, "*1* *new* *update* shipped this week, total *1* this month"]))
+        self.assertEqual(does(pulls=[(11, PUBLIC)]), ("confident", [HI, "*1* *update* shipped this week"]))
         self.assertEqual(does(pulls=[(13, PUBLIC)])[0], "chill")
 
     def test_private_deleted_and_profile_repositories_say_nothing(self):
@@ -56,15 +58,15 @@ class Reactions(unittest.TestCase):
         self.assertEqual(does(repos=[("ME", 5)])[0], "chill")
 
     def test_the_latest_news_wins(self):
-        self.assertEqual(does(pulls=[(5, PUBLIC)], repos=[("new", 2)]), ("excited", [world.HELLO, "a *new* project just started!", "*1* *new* *update* shipped this week, total *1* this month"]))
-        self.assertEqual(does({"latest": ago(1), "name": "octocat"}, pulls=[(5, PUBLIC)]), ("joyful", [world.HELLO, "thanks for the *star*, octocat!", "*1* *new* *update* shipped this week, total *1* this month"]))
+        self.assertEqual(does(pulls=[(5, PUBLIC)], repos=[("new", 2)]), ("excited", [HI, "a *new* *project* just started!", "*1* *update* shipped this week"]))
+        self.assertEqual(does({"latest": ago(1), "name": "octocat"}, pulls=[(5, PUBLIC)]), ("joyful", [HI, "a new *star!* thank you, octocat", "*1* *update* shipped this week"]))
 
     def test_a_bug_fix_is_told_apart(self):
         for title, labels, bug in (("Fix the login", [], True), ("add a prefix", [], False), ("tidy up", ["bug"], True), ("debugging notes", [], False)):
             self.assertEqual(world.is_bug({"title": title, "labels": {"nodes": [{"name": name} for name in labels]}}), bug, title)
 
     def test_only_good_numbers(self):
-        self.assertEqual(does(commits=22, stars=1234)[1][1:], ["*22* commits this week", "*1,234* stars so far"])
+        self.assertEqual(does(commits=22, stars=1234)[1][1:], ["*22* *commits* this week", "*1,234* *stars* so far. i clap for every one"])
         self.assertEqual(does(commits=4, stars=9)[1][1:], [])
 
     def test_the_round(self):
@@ -76,11 +78,11 @@ class Reactions(unittest.TestCase):
                 self.assertLessEqual(part(None, "main", "stars"), 44)
                 self.assertEqual([one["say"] for one in scene["lines"] if one["cue"] == "water"], [""])
                 self.assertAlmostEqual(part("music"), 40)
-                self.assertAlmostEqual(part("news"), 40)
+                self.assertAlmostEqual(part("news"), 50)
                 self.assertEqual(scene["night"], hour in (2, 23))
-                self.assertEqual([one["cue"] for one in scene["lines"]][-6:], ["music"] * 2 + ["news"] * 4)
-                self.assertEqual(says(scene, "stars"), ["*50* stars so far"])
-        self.assertEqual(says(react(paper=paper), "news"), ["Story 0", "Story 1", "Story 2", "Story 3"])
+                self.assertEqual([one["cue"] for one in scene["lines"]][-6:], ["music"] + ["news"] * 5)
+                self.assertEqual(says(scene, "stars"), ["*50* *stars* so far. i clap for every one"])
+        self.assertEqual(says(react(paper=paper), "news"), ["Story %d" % i for i in range(5)])
         self.assertEqual(says(react(), "news"), [])   # not turned on
 
     def test_the_song_fits_the_day(self):
@@ -92,12 +94,12 @@ class Reactions(unittest.TestCase):
 
     def test_more_to_say(self):
         pulls = [(20, PUBLIC), (40, PUBLIC), (90, PUBLIC), (200, PUBLIC), (900, PUBLIC)]
-        self.assertEqual(says(react(pulls=pulls))[1:], ["*3* *new* *updates* shipped this week, total *4* this month"])
+        self.assertEqual(says(react(pulls=pulls))[1:], ["*3* *updates* shipped this week, *4* this month"])
         self.assertEqual(says(react(pulls=pulls[3:]))[1:], ["*1* *update* shipped this month"])
         self.assertEqual(says(react(pulls=pulls[4:]))[1:], [])
         month = dict(found(commits=22), month={"totalCommitContributions": 90})
-        self.assertEqual(list(world.facts(month, "Me", NOW)), ["*22* commits this week, total *90* this month"])
-        self.assertEqual(says(react(commits=22, holidays={"02-10": "happy day!"})), ["happy day!", "*22* commits this week"])
+        self.assertEqual(list(world.facts(month, "Me", NOW)), ["*22* *commits* this week, *90* this month"])
+        self.assertEqual(says(react(commits=22, holidays={"02-10": "happy day!"})), ["happy day!", "*22* *commits* this week"])
 
     def test_whose_numbers_they_are(self):
         scene = world.react(found(commits=22, stars=50, pulls=[(1, PUBLIC)]), "Me", {}, {}, NOW, name="Girin Chutia")
@@ -110,16 +112,16 @@ class Reactions(unittest.TestCase):
         self.assertRaises(SystemExit, world.read_songs, "dinner: Yellow by Coldplay")
         mine = lambda text, *moments: world.playlist(world.read_songs(text), moments, "me", NOW)
         self.assertEqual(mine("quiet: Mine by Me", "star"), ["*Mine* by Me"])
-        self.assertEqual(mine("quiet: Mine by Me\nstar: Shine", "star"), ["*Shine*", "*Mine* by Me"])
+        self.assertEqual(mine("quiet: Mine by Me\nstar: Shine", "star"), ["*Shine*"])
 
     def test_a_song_only_comes_back_after_the_others(self):
         songs = world.read_songs(world.SONGS)
         self.assertEqual(len({one for each in songs.values() for one in each}), sum(map(len, songs.values())))   # none is there twice
         self.assertTrue(all(artist and card.visitor.knows(title + artist) for each in songs.values() for title, artist in each))
-        for hours, moments, cards in ((6, 12, 18), (), len(songs["quiet"]) // 2), ((22, 26), ("night",), len(songs["night"]) // 2):
+        for hours, moments, cards in ((6, 12, 18), (), len(songs["quiet"])), ((22, 26), ("night",), len(songs["night"])):
             for user in ("me", "GirinChutia"):
-                played = [world.playlist({}, moments, user, NOW.replace(hour=0) + dt.timedelta(days=day, hours=hour)) for day in range(20) for hour in hours]
-                self.assertEqual({len(set(one)) for one in played}, {2})
+                played = [world.playlist({}, moments, user, NOW.replace(hour=0) + dt.timedelta(days=day, hours=hour)) for day in range(40) for hour in hours]
+                self.assertEqual({len(set(one)) for one in played}, {1})
                 for first in range(len(played) - cards):
                     some = [song for one in played[first:first + cards] for song in one]
                     self.assertEqual(len(some), len(set(some)))
@@ -146,7 +148,7 @@ class Newspaper(unittest.TestCase):
         self.assertEqual(paper, [["A clock's <face>", good[1]]])
 
     def test_ten_at_most(self):
-        self.assertEqual(len(self.read(*[("Story %d" % i, "https://a.b/%d" % i, 90) for i in range(30)])), 10)
+        self.assertEqual(len(self.read(*[("Story %d" % i, "https://a.b/%d" % i, 90) for i in range(30)])), 5)
 
     def test_without_an_answer_it_keeps_the_old_paper(self):
         def broken(_):
@@ -252,8 +254,8 @@ class Butterfly(unittest.TestCase):
             dice = random.Random(seed)
             for points, from_rest, to_rest, *_ in self.flights(("Ada Lovelace", "Bo", "Girin Chutia", "Alexandria Montgomery")[seed % 4], dice)[1]:
                 for _, x, y, _ in visitor.fly(points, 0, 6, from_rest, to_rest, dice)[0]:
-                    if 480 < x < 800:   # the lowest line ends at 75
-                        self.assertGreater(y, 84, (seed, x))
+                    if 480 < x < 800:   # the lowest line ends at 84
+                        self.assertGreater(y, 90, (seed, x))
 
 
 class Drawing(unittest.TestCase):
@@ -274,11 +276,11 @@ class Drawing(unittest.TestCase):
         me = {"name": "Ada", "role": "", "fields": ""}
         art = card.card("light", me, dict(move="chill", lines=world.lines("chill", ["hi there"], ["Yellow", "Blue"], [["Breaking", ""], ["Again", ""]])))
         shown = [text.firstChild.data for text in xml.dom.minidom.parseString(art).getElementsByTagName("text")]
-        for word in ("hi", "there", "Yellow", "Breaking", "Again", "Iris is listening to", "Iris is reading"):
+        for word in ("hi", "there", "Yellow", "Breaking", "Again", "In Iris's headphones", "Iris is reading"):
             self.assertEqual(shown.count(word), 1, word)
-        self.assertIn("Iris is listening to Yellow. Blue. Iris is reading Breaking. Again", art)
+        self.assertIn("In Iris&#x27;s headphones Yellow. Blue. Iris is reading Breaking. Again", art)
 
-    OPENING = [world.HELLO, "*1* *new* *update* shipped this week, total *1* this month", "*22* commits this week", "*50* stars so far"]
+    OPENING = [HI, "*1* *update* shipped this week", "*22* *commits* this week", "*50* *stars* so far. i clap for every one"]
 
     def play(self, move, day=1, night=False):
         lines = world.lines(move, self.OPENING, ["a", "b"], [[str(i), ""] for i in range(10)])
@@ -288,12 +290,12 @@ class Drawing(unittest.TestCase):
         for move in iris.MOVES:
             for night in (False, True):
                 act = self.play(move, 1, night)
-                self.assertEqual(act["seconds"], 44 + 22 + 40 + 40)
+                self.assertEqual(act["seconds"], 44 + 22 + 40 + 50)
                 self.assertEqual([len(act["open"]), act["open"][0][0]], [1, 0])   # it says hi once, and first
                 self.assertAlmostEqual(act["pops"][iris.STAR][-1][0], 33, delta=1)
                 self.assertAlmostEqual(act["water"], 44, delta=.1)
                 self.assertEqual([min(x for _, x in act["across"]), act["across"][-1][1]], [-66, 0])
-                self.assertEqual([act["songs"], act["papers"], len(act["headlines"])], [[(66, 106)], [(106, 146)], 4])
+                self.assertEqual([act["songs"], act["papers"], len(act["headlines"])], [[(66, 106)], [(106, 156)], 5])
                 if move == "confident":
                     self.assertAlmostEqual(act["pops"][iris.CHECK][0][0], 11, delta=1)
 
@@ -315,6 +317,37 @@ class Drawing(unittest.TestCase):
                         self.assertAlmostEqual((end - start) % whole % whole, 0, 6)
             self.assertGreater(len(orders), 5, move)
 
+    def test_it_falls_like_things_do(self):
+        up = [(0, 0), (1, 10), (2, 0)]
+        self.assertGreater(iris.height(up, 1.5), 7)   # it hangs at the top
+        self.assertGreater(iris.height(up, 1.9) - iris.height(up, 2), 1.8)   # and is fast at the ground
+        self.assertEqual([iris.height(up, t) for t in (0, 1, 2)], [0, 10, 0])
+
+    def test_its_eyes_are_alive(self):
+        for move in iris.MOVES:
+            for day in range(4):
+                act = self.play(move, day)
+                gaps = [b - a for a, b in zip(act["blinks"], act["blinks"][1:])]
+                self.assertGreater(min(gaps), .3)
+                self.assertLess(max(gaps), 6)
+                self.assertGreater(len({round(gap, 1) for gap in gaps}), 8)   # never like a clock
+                self.assertEqual(len(act["glances"]), 3)
+                css = iris.gaze(act)
+                spots = [(float(t) * act["seconds"] / 100, float(x), float(y)) for t, x, y in re.findall(r"([\d.]+)%\{transform:translate\(([-\d.]+)px,([-\d.]+)px\)\}", css)]
+                self.assertEqual([spots[0][1:], spots[-1][1:]], [(0, 0), (0, 0)])
+                self.assertTrue(all(abs(x) <= 10 and -17.1 <= y <= 8 for _, x, y in spots))   # the face stays on the screen
+                self.assertLess(min(x for t, x, _ in spots if 50 < t < 60), -6)   # it looks at what it waters
+
+    def test_only_one_kind_of_sign_when_nothing_moves(self):
+        for move in iris.MOVES:
+            self.assertLessEqual(len(self.play(move)["pops"]), 4)   # the card hides the second, third and fourth
+        self.assertIn(".sign1,.sign2,.sign3{display:none}", card.card("light", {"name": "Ada", "role": "", "fields": ""}, dict(move="chill", lines=world.lines("chill", ["hi"]))))
+
+    def test_hello_changes_every_day(self):
+        days = [NOW + dt.timedelta(days=i) for i in range(3)]
+        self.assertEqual(len({world.hello("Me", day) for day in days}), 3)
+        self.assertFalse(any("new" in world.hello("Me", day, False) for day in days))   # nothing new, nothing promised
+
     def test_its_hands_stay_on_the_card(self):
         def spot(keys, t):
             for a, b in zip(keys, keys[1:]):
@@ -328,14 +361,72 @@ class Drawing(unittest.TestCase):
                     (turn,), (roll,), (across,) = ([math.radians(v) for v in spot(act[one], t)] if one != "across" else spot(act[one], t) for one in ("turn", "roll", "across"))
                     for hand, (x, y, z) in zip(("left", "right"), act["hands"]):
                         dx, dy, _ = spot(act[hand], t)
+                        for aside, down in act["swings"][hand]:
+                            if aside[0][0] <= t < aside[-1][0]:
+                                dx, dy = dx + spot(aside, t)[0], dy + spot(down, t)[0]
                         flat = x * math.cos(turn) + z * math.sin(turn) + dx
                         far = room.IRIS[0] + across + flat * math.cos(roll) - (y + dy - 71) * math.sin(roll)
                         self.assertLess(far + 14, card.W - 4, (move, day, hand, t))
 
+    def test_its_hands_move_with_the_music(self):
+        for move in iris.MOVES:
+            for day, night in ((0, False), (1, False), (2, True)):
+                act = self.play(move, day, night)
+                (start, end), = act["songs"]
+                for hand, side, (x, y, _) in zip(("left", "right"), (-1, 1), act["hands"]):
+                    (aside, down), = act["swings"][hand]
+                    self.assertTrue(all(a[0] < b[0] for keys in (act[hand], aside, down) for a, b in zip(keys, keys[1:])))
+                    axis = lambda keys, n: [(key[0], key[n]) for key in keys]
+                    swung = lambda keys, t: iris.at(keys, t) if keys[0][0] < t < keys[-1][0] else 0
+                    path = [(x + iris.at(axis(act[hand], 1), t) + swung(axis(aside, 1), t), y + iris.at(axis(act[hand], 2), t) + swung(axis(down, 1), t))
+                            for t in (start + i / 20 for i in range(round((end - start) * 20) + 1))]
+                    speeds = [math.dist(a, b) * 20 for a, b in zip(path, path[1:])]
+                    self.assertLess(max(speeds), 300)   # no jumps
+                    still, longest = 0, 0
+                    for i, speed in enumerate(speeds):
+                        near = math.dist(path[i], (side * iris.GRIP[0], iris.GRIP[1])) < 9   # it may rest on the headphones
+                        still = 0 if speed > 1 or near else still + 1
+                        longest = max(longest, still)
+                    self.assertLess(longest / 20, .3, (move, night, hand))
+                    for t, lifted in ((.6, iris.LIFTED), (1.15, 0), (end - start - 1.15, 0), (end - start - .6, iris.LIFTED)):   # and it holds them on the way
+                        self.assertLess(math.dist(path[round(t * 20)], (side * iris.GRIP[0], iris.GRIP[1] - lifted)), 1)
+
     def test_other_alphabets_get_another_font(self):
-        self.assertIn("Bricolage", card.typeface("Ada Lovelace", "hi"))
-        self.assertNotIn("Bricolage", card.typeface("Zo\u00eb", "hi"))
-        self.assertNotIn("Geist", card.typeface("Ada Lovelace", "\u0928\u092e\u0938\u094d\u0924\u0947"))
+        self.assertIn('class="i"', card.line("Ada", 46, 186, 20, "#000000"))
+        self.assertNotIn('class="i"', card.line("Zo\u00eb", 46, 186, 20, "#000000"))
+        said = card.speak(world.lines("chill", ["\u0928\u092e\u0938\u094d\u0924\u0947", "hello"]), "light")[0]
+        self.assertIn('<text class="w0"', said)
+        self.assertIn('<text class="i w0"', said)
+
+    def test_the_words_fit(self):
+        for said in ("hi", "supercalifragilisticexpialidocious " * 6, "*3* *updates* shipped this week, *8* this month", ("Wm" * 5 + " ") * 9, "x" * 200, "a word or two " * 7):
+            size, parts = card.fitted([(word.strip("*"), word[0] == "*") for word in said.split()])
+            self.assertLessEqual(24 + len(parts) * size * 1.2, 82)
+            if len(said) < 200 and "super" not in said:
+                self.assertLessEqual(max(card.wide(" ".join(word for word, _ in part), size) for part in parts), card.MOST, said)
+
+    def test_lines_end_where_you_would_breathe(self):
+        for said in ("*50* *stars* so far. i clap for every one", "a *bug* got *fixed!* the ladybug can stay", "*3* *updates* shipped this week, *8* this month"):
+            _, parts = card.fitted([(word.strip("*"), word[0] == "*") for word in said.split()])
+            self.assertIn(parts[0][-1][0][-1], ".!,", said)
+
+    def test_every_word_can_be_read(self):
+        def bright(color):
+            parts = [int(color[i:i + 2], 16) / 255 for i in (1, 3, 5)]
+            return sum(much * (v / 12.92 if v <= .04045 else ((v + .055) / 1.055) ** 2.4) for much, v in zip((.2126, .7152, .0722), parts))
+
+        def contrast(a, b):
+            low, high = sorted((bright(a), bright(b)))
+            return (high + .05) / (low + .05)
+        for color in iris.COLORS:
+            iris.wear(color)
+            for theme, colors in card.THEMES.items():
+                paper, dim = colors["paper"], .5 if theme == "dark" else 1
+                lit = [paper, iris.mix(paper, iris.CORNER[theme], .4 * dim), iris.mix(paper, iris.GLOW[theme], .3 * dim)]   # plain, and in the light behind Iris's words
+                said = card.speak(world.lines("chill", ["*hi* you", "*hi* you"]), theme)[0]
+                for word in {colors["quiet"], *re.findall('(?:stop-color|fill)="(#[0-9a-f]{6})"', said)}:
+                    for behind in lit:
+                        self.assertGreaterEqual(contrast(word, behind), 4.5, (color, theme, word, behind))
 
     def test_the_butterfly_only_lights_up_a_dark_card(self):
         me = {"name": "Ada Lovelace", "role": "", "fields": ""}

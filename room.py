@@ -2,7 +2,7 @@
 
 The plant is an iris too. It grows one step for every day you commit, and the step is seen
 happening: Iris waters it, it grows, and it stays that way. grain.png is the tooth of the
-paper, a small tile laid over the whole card.
+paper, a small tile laid over everything but the words.
 """
 import base64
 import os

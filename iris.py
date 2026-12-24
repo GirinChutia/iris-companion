@@ -5,6 +5,7 @@ knows its depth, and the keyframes worked out here shift and narrow it the way a
 With animation off, every move rests in a pose that still makes sense.
 """
 import re
+from bisect import bisect_left
 from math import ceil, cos, radians, sin, sqrt
 
 # shell light, middle and dark, screen top and bottom, face, cheeks, hands and feet,
@@ -102,7 +103,7 @@ MOVES = {
         seconds=9, hands=((-88, 2, 20), (66, 30, 38)), blush=.3, thumb=True, sign=CHECK,
         face=dict(size=1.08, eyes="wink", mouth="grin", look=(-1, 0)), then=dict(size=1.08, mouth="grin", look=(-1, 0)), faces=[(0, 2.4), (3.8, 5.9), (6.8, 9)], calm=True,
         tip=[(0, 0), (.5, -10), (1.6, 360), (2.2, 360), (2.6, 350), (8, 350), (8.7, 360), (9, 360)],
-        lift=[(0, 0), (.5, 0), (1.05, 20), (1.6, 0), (9, 0)],
+        lift=[(0, 0), (.5, 0), (1.05, 13), (1.6, 0), (9, 0)],
         left=[(0, 10, 34, 0), (.45, 10, 42, 12), (.8, -4, 6, -20), (1.5, -2, -4, -14), (1.7, 6, 36, 8), (2.1, 10, 34, 0), (2.5, -10, -18, -16), (2.75, -3, -5, 2),
               (2.95, -6, -10, -5), (5.6, -6, -10, -5), (6, -5, 0, 0), (6.3, -8, -16, -10), (6.6, -6, -10, -5), (8.1, -6, -10, -5), (8.7, 10, 34, 0), (9, 10, 34, 0)],
         right=[(0, 0, 0, 0), (.45, 4, 10, -8), (.8, 16, -16, 16), (1.5, 14, -20, 12), (1.7, 5, 8, -6), (2.1, 0, 0, 0), (9, 0, 0, 0)],
@@ -136,10 +137,6 @@ MOVES = {
 MOVES["party"] = dict(MOVES["joyful"], sign=None, confetti=True)
 
 
-def nodding(side):
-    return [(i * .5, 0, -5 if i % 2 else 3 * (0 < i < 8), side * (6 if i % 4 == 1 else -4 if i % 4 == 3 else 0)) for i in range(9)]
-
-
 def slower(part, by, lift=1.0):
     """The same, taking its time."""
     out = {name: [(k[0] * by, *k[1:]) for k in keys] if isinstance(keys, list) and name != "smile" else keys for name, keys in part.items()}
@@ -154,10 +151,13 @@ def slower(part, by, lift=1.0):
 UP = [(0, 0, 0, 0), (.6, -4, -50, -10), (1.1, -8, -62, -16), (2.2, -8, -62, -16), (2.9, 0, -10, -2), (3.2, 0, 0, 0)]
 FLICK = [(0, 0, 0, 0), (.25, 0, 10, 4), (.5, -6, -16, -12), (.8, 0, 8, 4), (1.05, -6, -14, -10), (1.4, 0, 4, 0), (1.7, 0, 0, 0)]
 GESTURES = {
-    "look": dict(seconds=5, turn=[(0, 0), (.7, -26), (1.9, -26), (2.9, 26), (4.1, 26), (5, 0)], roll=[(0, 0), (.7, 2), (2, 2), (2.9, -2), (4.1, -2), (5, 0)]),
+    "look": dict(seconds=5, turn=[(0, 0), (.22, 4), (.75, -29), (1.05, -25), (1.95, -25), (2.15, -28), (2.85, 29), (3.15, 25), (4.05, 25), (4.65, -3), (5, 0)],
+                 roll=[(0, 0), (.3, -1), (.9, 3), (1.2, 2), (2.1, 2), (3, -3), (3.3, -2), (4.15, -2), (4.8, .5), (5, 0)],
+                 stretch=[(0, 1), (.22, .985), (.5, .97), (.8, 1.015), (1.05, 1), (2.15, .985), (2.5, .965), (2.9, 1.015), (3.15, 1), (4.05, 1), (4.35, .975), (4.75, 1.01), (5, 1)]),
     "sway": dict(seconds=4, roll=[(0, 0), (.7, -6), (1.6, 6), (2.5, -5), (3.3, 3), (4, 0)], turn=[(0, 0), (.7, -7), (1.6, 7), (2.5, -6), (4, 0)], smile=[(.6, 3.2)]),
-    "tilt": dict(seconds=4, roll=[(0, 0), (.6, 9), (2.6, 9), (3.3, -2), (4, 0)], turn=[(0, 0), (.6, 14), (2.6, 14), (3.4, 0), (4, 0)]),
-    "nod": dict(seconds=3, tip=[(0, 0), (.4, 13), (.8, 0), (1.2, 13), (1.7, 0), (3, 0)], stretch=[(0, 1), (.4, .97), (.8, 1.01), (1.2, .97), (1.7, 1), (3, 1)], smile=[(.3, 2)]),
+    "tilt": dict(seconds=4, roll=[(0, 0), (.2, -2), (.7, 11), (1, 8.5), (2.5, 9.5), (3.2, -2.5), (3.6, .8), (4, 0)], turn=[(0, 0), (.2, -3), (.65, 16), (1, 13), (2.5, 14), (3.3, -2), (4, 0)],
+                 stretch=[(0, 1), (.2, .975), (.7, 1.02), (1, 1), (2.6, 1), (2.9, .98), (3.3, 1.01), (4, 1)]),
+    "nod": dict(seconds=3, tip=[(0, 0), (.18, -5), (.48, 14), (.8, -1), (1.15, 9), (1.6, -1), (2, 0), (3, 0)], stretch=[(0, 1), (.4, .97), (.8, 1.01), (1.2, .97), (1.7, 1), (3, 1)], smile=[(.3, 2)]),
     "hop": dict(seconds=2, pop=True, lift=[(0, 0), (.25, 0), (.5, 15), (.75, 0), (1.05, 11), (1.3, 0), (2, 0)], left=FLICK, right=mirror(FLICK), smile=[(.2, 1.6)],
                 stretch=[(0, 1), (.22, .88), (.45, 1.07), (.78, .89), (1, 1.05), (1.33, .93), (1.6, 1.02), (2, 1)]),
     "stretch": dict(seconds=4, stretch=[(0, 1), (.4, .94), (1.1, 1.07), (2.2, 1.075), (2.9, .96), (3.3, 1.01), (4, 1)], left=UP, right=mirror(UP), smile=[(.8, 2.6)]),
@@ -191,32 +191,66 @@ def beat(seconds=4, lift=5):
     return [(i / 2, lift * (i % 2)) for i in range(seconds * 2 + 1)]
 
 
-def swaying(side):
-    """A hand up in the air, from side to side with the music."""
-    return [(0, 0, 0, 0), (.3, -9, -30, -8)] + [(.6 + i * .5, -1 + (-5 if i % 2 else 5) * side, -90, -16 if i % 2 else 10) for i in range(6)] + [(3.5, -9, -34, -8), (4, 0, 0, 0)]
-
-
 def both(keys):
     return dict(left=keys, right=mirror(keys))
 
 
 # what it takes to change from one thing to the next. the headphones and the newspaper move with these: see props
-PUT_ON = dict(seconds=1.5, **both([(0, 0, 0, 0), (.45, -10, -64, -10), (.95, -8, -42, -4), (1.5, 0, 6, 0)]))
-TAKE_OFF = dict(seconds=1.5, **both([(0, 0, 0, 0), (.55, -8, -48, -4), (1.05, -10, -70, -10), (1.5, 0, -6, 0)]))
+PUT_ON, TAKE_OFF = dict(seconds=1.5), dict(seconds=1.5)   # the hands do this in grooving
 PICK_UP = dict(seconds=1.2, **both([(0, 0, 0, 0), (.5, 28, 34, 0), (1.2, 28, -8, 0)]))
 PUT_DOWN = dict(seconds=1.2, **both([(0, 0, 0, 0), (.7, 0, 42, 0), (1.2, -28, 8, 0)]))
 SHORT = dict(seconds=3, lift=beat(3), roll=[(0, 0), (.5, -4), (1, 0), (1.5, 4), (2, 0), (2.5, -4), (3, 0)], stretch=[(0, 1)] + [(i / 2, 1.02 if i % 2 else .97) for i in range(1, 6)] + [(3, 1)])
 # with music, every one of them stays on the beat
 STEPS_TO = {
     "beat": dict(seconds=4, turn=[(0, 0), (1, 9), (3, -9), (4, 0)], lift=beat(), roll=[(0, 0), (.5, -5), (1, 0), (1.5, 5), (2, 0), (2.5, -5), (3, 0), (3.5, 5), (4, 0)],
-                 stretch=[(0, 1)] + [(i / 2, 1.025 if i % 2 else .965) for i in range(1, 8)] + [(4, 1)], left=nodding(1), right=nodding(-1)),
-    "wide": dict(seconds=4, roll=[(0, 0), (.5, -9), (1.5, 9), (2.5, -9), (3.5, 6), (4, 0)], lift=[(0, 0), (1, 9), (2, 0), (3, 9), (4, 0)], left=nodding(1), right=nodding(-1)),
-    "around": dict(seconds=4, turn=[(0, 0), (.6, -27), (1.6, -27), (2.4, 27), (3.3, 27), (4, 0)], lift=beat(), left=nodding(1), right=nodding(-1)),
+                 stretch=[(0, 1)] + [(i / 2, 1.025 if i % 2 else .965) for i in range(1, 8)] + [(4, 1)]),
+    "wide": dict(seconds=4, roll=[(0, 0), (.5, -9), (1.5, 9), (2.5, -9), (3.5, 6), (4, 0)], lift=[(0, 0), (1, 9), (2, 0), (3, 9), (4, 0)]),
+    "around": dict(seconds=4, turn=[(0, 0), (.6, -27), (1.6, -27), (2.4, 27), (3.3, 27), (4, 0)], lift=beat()),
     "chin": dict(seconds=4, tip=[(i / 2, 11 * (i % 2)) for i in range(9)], roll=[(0, 0), (1, 4), (3, -4), (4, 0)]),
-    "air": dict(seconds=4, lift=beat(lift=7), roll=[(0, 0), (1, -6), (1.5, 6), (2, -6), (2.5, 6), (3, -3), (4, 0)], left=swaying(1), right=mirror(swaying(-1))),
-    "spin": dict(GESTURES["spin"], seconds=4, turn=GESTURES["spin"]["turn"][:-1] + [(4, 360)], lift=[(0, 0), (.35, 0), (.9, 11), (1.5, 0), (2, 5), (2.5, 0), (3, 5), (3.5, 0), (4, 0)],
-                 stretch=GESTURES["spin"]["stretch"][:-1] + [(4, 1)], left=FLICK + [(4, 0, 0, 0)], right=mirror(FLICK) + [(4, 0, 0, 0)]),
+    "air": dict(seconds=4, lift=beat(lift=7), roll=[(0, 0), (1, -6), (1.5, 6), (2, -6), (2.5, 6), (3, -3), (4, 0)]),
+    "spin": dict(GESTURES["spin"], left=None, right=None, seconds=4, turn=GESTURES["spin"]["turn"][:-1] + [(4, 360)], lift=[(0, 0), (.35, 0), (.9, 11), (1.5, 0), (2, 5), (2.5, 0), (3, 5), (3.5, 0), (4, 0)],
+                 stretch=GESTURES["spin"]["stretch"][:-1] + [(4, 1)]),
 }
+# where the hands are for each of them, from the middle of the body, and how far they swing: (out, down, sideways, up).
+# "chin" is for listening closely: one hand on the headphones, and the other keeps time
+GRIP = 83, 4, 0, 1
+HANDS_TO = {"beat": (84, 37, 5, 8), "wide": (86, 34, 7, 6), "around": (83, 38, 6, 6), "chin": (85, 36, 4, 10), "air": (82, -50, 9, 5), "spin": (87, 24, 5, 5)}
+LIFTED = 26   # how far up the headphones come from
+
+
+def grooving(start, end, bars, homes, pace, soft, closely, dice):
+    """What both hands do from the first song to the last: (second, across, down, tilt), and the swing on top of it.
+
+    The hands go from place to place, and never stop on the way there: sideways and up and down are two swings of
+    their own, one twice as fast as the other, so together they draw loose curves. They come a moment after the body.
+    """
+    begin, over, places, swings = start + 1.9, end - 2, [], []
+    for i, side in enumerate((-1, 1)):
+        home, late = homes[i], .13 * (i == closely)
+        spots = [(max(begin, at_ - .3), GRIP if name == "chin" and i == closely else HANDS_TO[name]) for at_, name in bars if at_ < over - 1]
+        to = lambda spot, out=0, down=0, tilt=0: (side * (spot[0] + out), spot[1] + down, side * tilt)
+        keys = [(start, *home), (start + .15, home[0], home[1] + 4, home[2]), (start + .6, *to(GRIP, 0, -LIFTED)), (start + 1.15, *to(GRIP)),
+                (start + 1.4, *to(GRIP, -4, -1)), (start + 1.65, *to(GRIP))]   # on they go, and a little press
+        last = to(GRIP)
+        for at_, spot in spots:
+            there = to(spot, tilt=-8 if spot is GRIP else 0)
+            if there != last:   # a bit too far, and back
+                over_x, over_y = ((there[n] - last[n]) * .07 for n in (0, 1))
+                keys += [(at_ + late, *last), (at_ + late + .75 * pace, there[0] + over_x, there[1] + over_y, there[2]), (at_ + late + 1.2 * pace, *there)]
+                last = there
+        keys += [(over, *last), (end - 1.35, *to(GRIP)), (end - 1.15, *to(GRIP)), (end - .6, *to(GRIP, 0, -LIFTED)), (end, *home)]
+        places.append(keys)
+        across, down, beats = [(begin, 0, 0)], [(begin, 0)], int((over - begin) / pace) + 2
+        for n in range(beats * 2):
+            when = start + 1.5 + (n * .5 + .7 + .06 * i) * pace   # up a moment after the body
+            aside = start + 1.5 + (n + .75 + .06 * i) * pace      # and to the side it leans to
+            for at_, keep in ((when, down), (aside, across)):
+                if begin + .3 < at_ < over - .3:
+                    _, _, wide, high = next(spot for since, spot in reversed([(0, GRIP), *spots]) if since <= at_)
+                    much = dice.uniform(.8, 1.15) * soft * (1 if n % 2 else -1)
+                    keep.append((at_, wide * much, wide * much * 1.3) if keep is across else (at_, high * much))
+        swings.append((across + [(over, 0, 0)], down + [(over, 0)]))
+    return places, swings
 
 
 def play(name, dice, lines, night=False):
@@ -236,7 +270,7 @@ def play(name, dice, lines, night=False):
     rest.update({one: (side * 78 - x, 36 - y, 0) for one, side, (x, y, _) in zip(("left", "right"), (-1, 1), main["hands"])})
     channels = {one: [(0, *home)] for one, home in rest.items()}
     channels["across"] = [(0, 0)]
-    out = dict(main, pops={}, steps=[], open=[], water=None, songs=[], papers=[], headlines=[], night=night, seconds=total)
+    out = dict(main, pops={}, steps=[], open=[], water=None, songs=[], swings=dict(left=[], right=[]), papers=[], headlines=[], night=night, seconds=total)
     big, smiles = [], []   # when the first face of a calm move shows, and when the second one of another does
 
     def pop(shape, start, lasts):
@@ -292,16 +326,25 @@ def play(name, dice, lines, night=False):
     def listen(start, end):
         """On with the headphones, a dance, and off again."""
         out["songs"].append((start, end))
+        first, homes, bars = start, [channels[one][-1][1:] for one in ("left", "right")], []
         now, end, bar = do(PUT_ON, start), end - TAKE_OFF["seconds"], 7 if night else 4
         while end - now >= bar:
             step = dance.pop(0)
             dance.append(step)
+            bars.append((now, step))
             if round((now - start) / bar) % 2 == 0:   # notes come up now and then
                 pop(NOTE, now, 4)
             now = do(slower(STEPS_TO[step], 1.75, .5) if night else STEPS_TO[step], now)
         if end - now > 2:
+            bars.append((now, "beat"))
             now = do(slower(SHORT, (end - now) / 3, .5 if night else 1), now)
         do(TAKE_OFF, end)
+        spots = [(x, y) for x, y, _ in main["hands"]]
+        places, swings = grooving(first, end + TAKE_OFF["seconds"], bars, [(x + home[0], y + home[1], home[2]) for (x, y), home in zip(spots, homes)],
+                                  1.75 if night else 1, .6 if night else 1, 1 if main.get("thumb") else dice.randrange(2), dice)
+        for one, (x, y), keys, swing_ in zip(("left", "right"), spots, places, swings):
+            channels[one] += [(t, across - x, down - y, tilt) for t, across, down, tilt in keys]
+            out["swings"][one].append(swing_)
 
     def read(start, end, times):
         """Up with the newspaper, a look at each headline, and away with it. Both hands are busy, so it only moves a little."""
@@ -352,7 +395,21 @@ def play(name, dice, lines, night=False):
     if main.get("calm"):
         edges = [0, *(edge for window in big for edge in window), total]
         smiles = list(zip(edges[::2], edges[1::2]))
-    out["faces"] = [("song", a + .6, b - .6) for a, b in out["songs"]] + [("read", a + .4, b - .4) for a, b in out["papers"]] + [("then", a, b) for a, b in smiles]
+    # it blinks when it feels like it, sometimes twice, and often as its head turns: that hides the eyes jumping ahead
+    blinks, soon = [], 2.4
+    turning = [a for (a, x), (b, y) in zip(channels["turn"], channels["turn"][1:]) if 20 <= abs(y - x) < 90]
+    while soon < total - 1:
+        near = next((t for t in turning if soon - 1.6 < t <= soon and (not blinks or t - blinks[-1] > 1.2)), soon)
+        blinks += [near, near + .34] if dice.random() < .18 else [near]
+        soon = near + dice.uniform(2.3, 5.4)
+    out["blinks"] = blinks
+    # and its eyes go up to every new line, so yours do too. Not with the first: that one is for you
+    out["glances"], start = [], 0
+    for i, line in enumerate(lines):
+        if i and line["say"] and line["cue"] not in ("music", "news"):
+            out["glances"].append(start)
+        start += line["lasts"]
+    out["faces"] = [("song", a + 1.2, b - 1) for a, b in out["songs"]] + [("read", a + .4, b - .4) for a, b in out["papers"]] + [("then", a, b) for a, b in smiles]
     out.update(channels)
     return out
 
@@ -373,7 +430,7 @@ def faces(move):
 
 
 def props(move):
-    """The headphones and the newspaper come and go with its hands, and its eyes follow the headlines."""
+    """The headphones and the newspaper come and go with its hands."""
     total, css = move["seconds"], ""
 
     def keyframes(name, keys, away):
@@ -381,20 +438,61 @@ def props(move):
             name, name, total, name, away, "".join("%s%%{%s}" % (num(100 * t / total), look) for t, look in keys))
 
     if move["songs"]:
-        away, up, on = "transform:translateY(-26px);opacity:0", "transform:translateY(-26px);opacity:1", "transform:none;opacity:1"
+        away, up, on = "transform:translateY(-%dpx);opacity:0" % LIFTED, "transform:translateY(-%dpx);opacity:1" % LIFTED, "transform:none;opacity:1"
         css += keyframes("phones", [(a + t, look) for a, b in move["songs"] for t, look in (
-            (.25, away), (.45, up), (.95, on), (b - a - .95, on), (b - a - .45, up), (b - a - .25, away))], away)
+            (.35, away), (.6, up), (1.15, on), (b - a - 1.15, on), (b - a - .6, up), (b - a - .35, away))], away)
+        for i, one in enumerate(("left", "right")):
+            css += keyframes("swing%d" % i, [(t, "transform:translateX(%spx) rotate(%sdeg)" % (num(x), num(tilt))) for across, _ in move["swings"][one] for t, x, tilt in across], "transform:none")
+            css += keyframes("tap%d" % i, [(t, "transform:translateY(%spx)" % num(y)) for _, down in move["swings"][one] for t, y in down], "transform:none")
     if move["papers"]:
         away, up = "transform:translateY(42px);opacity:0", "transform:none;opacity:1"
         css += keyframes("paper", [(a + t, look) for a, b in move["papers"] for t, look in ((.4, away), (1.2, up), (b - a - 1.2, up), (b - a - .5, away))], away)
-        eyes = "transform:translate(%spx,%spx)"
-        keys = [(a + .4, "transform:none") for a, _ in move["papers"]]
-        for start, lasts in move["headlines"]:   # three lines each, from left to right
-            keys += [(start + max(part * lasts, 1.2 if part == .16 else 0), eyes % spot) for part, spot in (
-                (.16, (-9, -17)), (.34, (9, -17)), (.39, (-9, -14)), (.57, (9, -14)), (.62, (-9, -11)), (.8, (9, -11)))]
-        keys += [(b - .5, "transform:none") for _, b in move["papers"]]
-        css += keyframes("look", sorted(keys), "transform:none")
     return css
+
+
+def gaze(move):
+    """Where its eyes are, and when they close. The whole face slides on the screen, always a moment before the head follows."""
+    total, last = move["seconds"], move["seconds"] * 10
+    spots = [(0, 0, 0)]
+
+    def visit(*keys):
+        """Go somewhere, unless the eyes are still busy with something else."""
+        if keys[0][0] > spots[-1][0] and keys[-1][0] < total:
+            spots.extend(keys)
+
+    todo = [((t + .45, 0, 0), (t + .8, -3, -7), (t + 1.9, 2, -7), (t + 2.3, 0, 0)) for t in move["glances"]]
+    if move["water"] is not None:   # down to the soil while it pours, then slowly up as the plant grows, and once more all over it
+        start = move["water"]
+        todo.append(tuple((start + t, x, y) for t, x, y in (
+            (.3, 0, 0), (.6, -8, 2), (3.4, -8, 3), (4.2, -7, 6), (longer(6.2), -7, 6), (longer(7), -8, 1), (longer(8.2), -8, 1), (longer(9.1), -8, 0), (longer(9.1) + .9, -7, 4),
+            (longer(9.1) + 1.7, -8, 0), (longer(9.4), -4, 0), (longer(9.7), 0, 0))))
+    for start, end in move["papers"]:
+        keys = [(start + .4, 0, 0)]
+        for at_, lasts in move["headlines"]:   # three lines each, from left to right
+            if start <= at_ < end:
+                keys += [(at_ + max(part * lasts, 1.2 if part == .16 else 0), *spot) for part, spot in (
+                    (.16, (-9, -17)), (.34, (9, -17)), (.39, (-9, -14)), (.57, (9, -14)), (.62, (-9, -11)), (.8, (9, -11)))]
+        todo.append((*keys, (end - .5, 0, 0)))
+    for keys in sorted(todo):
+        visit(*keys)
+    spots.append((total, 0, 0))
+    across, down = [(t, x) for t, x, _ in spots], [(t, y) for t, _, y in spots]
+    paper = lambda t: any(a <= t <= b for a, b in move["papers"])
+
+    def eyes(t):
+        ahead = 0 if paper(t) else (at(move["turn"], min(t + .2, total)) - at(move["turn"], t)) * .7 if "turn" in move else 0
+        return max(-10, min(10, at(across, t) + max(-7, min(7, ahead)) * min(1, t / .3))), at(down, t)
+
+    rows, keep = [eyes(i / 10) for i in range(last + 1)], [0]
+    for i in range(2, last + 1):
+        a = keep[-1]
+        if any(abs(rows[m][q] - (rows[a][q] + (rows[i][q] - rows[a][q]) * (m - a) / (i - a))) > .45 for m in range(a + 1, i) for q in (0, 1)):
+            keep.append(i - 1)
+    css = "\n.look{animation:look %ds 1.5s linear infinite}@keyframes look{%s}" % (total, "".join(
+        "%s%%{transform:translate(%.1fpx,%.1fpx)}" % (num(10 * i / total), *rows[i]) for i in [*keep, last]))
+    lids = "".join("%s%%{transform:none}%s%%,%s%%{transform:scaleY(.07)}%s%%{transform:none}" % tuple(
+        num(100 * (t + more) / total) for more in (0, .07, .11, .25)) for t in move["blinks"])   # quick to close, slower to open
+    return css + "\n.blink{transform-origin:0 -74px;animation:blink %ds 1.5s linear infinite}@keyframes blink{0%%{transform:none}%s100%%{transform:none}}" % (total, lids)
 
 
 def pops(move):
@@ -435,7 +533,6 @@ def opening(move):
 
 ALIVE = """
 .breath{transform-origin:0 -8px;animation:breath 4.6s ease-in-out infinite}@keyframes breath{50%{transform:scale(1.014,.982)}}
-.blink{transform-origin:0 -74px;animation:blink 5.1s 2s infinite}@keyframes blink{0%,42%,46%,100%{transform:none}44%{transform:scaleY(.08)}}
 .wake{transform-origin:0 -74px;animation:wake .7s .5s cubic-bezier(.3,1.5,.5,1) backwards}@keyframes wake{0%{transform:scaleY(.06)}40%{transform:scaleY(.4)}60%{transform:scaleY(.1)}}
 .body{transform-origin:0 0}.shadow{transform-origin:0 1px}
 """
@@ -447,13 +544,26 @@ def num(v):
     return ("%.3f" % v).rstrip("0").rstrip(".") if abs(v) > 5e-4 else "0"
 
 
+def between(keys, t):
+    """The keys before and after second t, and how far it is from one to the other."""
+    i = min(max(1, bisect_left(keys, (t,))), len(keys) - 1)
+    (a, x), (b, y) = keys[i - 1], keys[i]
+    return x, y, min(1, max(0, (t - a) / (b - a))) if b > a else 1
+
+
 def at(keys, t):
     """The value at second t, easing from one key to the next."""
-    for (a, x), (b, y) in zip(keys, keys[1:]):
-        if a <= t <= b:
-            u = (t - a) / (b - a)
-            return x + (y - x) * u * u * (3 - 2 * u)
-    return keys[-1][1]
+    x, y, u = between(keys, t)
+    return x + (y - x) * u * u * (3 - 2 * u)
+
+
+def height(keys, t):
+    """The same for how high it is, the way things fall: slow at the top and fast at the ground."""
+    x, y, u = between(keys, t)
+    return x + (y - x) * (u * (2 - u) if y > x else u * u)
+
+
+TRAIL = .08   # how far behind the body its hands are, in seconds
 
 
 def samples(move):
@@ -461,17 +571,24 @@ def samples(move):
     last = move["seconds"] * 20
     still = {"stretch": 1}
     names = "turn", "tip", "lift", "roll", "stretch", "across"
-    rows = [[at(move[n], i / 20) if n in move else still.get(n, 0) for n in names] for i in range(last + 1)]
-    close = 1.2, 1.2, .35, .35, .004, .5
+    rows = [[(height if n == "lift" else at)(move[n], i / 20) if n in move else still.get(n, 0) for n in names] for i in range(last + 1)]
+    for i, row in enumerate(rows):   # its hands are not glued on: they drop as it takes off, float as it lands, and turn a moment later
+        before = max(0, i / 20 - TRAIL)
+        late = height(move["lift"], before) if "lift" in move else 0
+        row += [max(-5, min(5, row[2] - late)) * .7, max(-9, min(9, row[0] - (at(move["turn"], before) if "turn" in move else 0)))]
+    names += "drag", "behind"
+    close = 1.2, 1.2, .35, .35, .004, .5, .6, 1.6
 
     def straight(a, b):
         """Would going straight from row a to row b look the same?"""
         return all(abs(rows[m][q] - (rows[a][q] + (rows[b][q] - rows[a][q]) * (m - a) / (b - a))) <= close[q]
                    for m in range(a + 1, b) for q in range(len(names))) and max(abs(rows[b][q] - rows[a][q]) for q in (0, 1)) <= 20
 
-    keep = [0]
-    for i in range(2, last + 1):
-        if not straight(keep[-1], i):
+    keep, moved = [0], 0   # and the last time anything changed
+    for i in range(1, last + 1):
+        if rows[i] != rows[i - 1]:
+            moved = i
+        if moved > keep[-1] and i > 1 and not straight(keep[-1], i):
             keep.append(i - 1)
     return [(i / 20, *rows[i]) for i in keep + [last]]
 
@@ -491,7 +608,7 @@ def motion(move):
         if not changes or changes[-1][1] != value:
             changes.append((when, value))
 
-    for t, turn, tip, lift, roll, stretch, across in samples(move):
+    for t, turn, tip, lift, roll, stretch, across, drag, behind in samples(move):
         ct, st, cp, sp = cos(radians(turn)), sin(radians(turn)), cos(radians(tip)), sin(radians(tip))
         when = num(t / move["seconds"] * 100) + "%"
         near = "(1 + var(--z)*%s)" % num(ct * cp / 520)
@@ -501,8 +618,9 @@ def motion(move):
         smooth["body"] += "%s{transform:translateY(%spx) rotate(%sdeg) scale(%s,%s)}" % (when, num(-lift), num(roll), num(2 - stretch), num(stretch))
         smooth["shadow"] += "%s{transform:translateX(%spx) scale(%s);opacity:%s}" % (when, num(across), num(1 - lift / 160), num(1 - lift / 110))
         smooth["trip"] += "%s{transform:translateX(%spx)}" % (when, num(across))
-        smooth["hand"] += ("%s{transform:translate(calc(var(--x)*%spx + var(--z)*%spx),calc(var(--y)*%spx + var(--z)*%spx - var(--x)*%spx))}"
-                           % (when, num(ct), num(st), num(cp), num(ct * sp), num(st * sp)))
+        hc, hs = cos(radians(turn - behind)), sin(radians(turn - behind))
+        smooth["hand"] += ("%s{transform:translate(calc(var(--x)*%spx + var(--z)*%spx),calc(var(--y)*%spx + var(--z)*%spx - var(--x)*%spx + %spx))}"
+                           % (when, num(hc), num(hs), num(cp), num(hc * sp), num(hs * sp), num(drag)))
         smooth["round"] += "%s{transform:scale(%s,%s)}" % (when, num(1 / (2 - stretch)), num(1 / stretch))
         for i, (x, y, z) in enumerate(move["hands"]):
             step("near%d" % i, when, "opacity:%d" % ((z * ct - x * st) * cp - y * sp > 0))
@@ -590,8 +708,8 @@ def hands(move, front):
     """Drawn both behind and in front of the body; the near copy shows while the hand is on this side."""
     out = ""
     for i, (x, y, z) in enumerate(move["hands"]):
-        out += '<g%s><g class="hand" style="--x:%s;--y:%s;--z:%s;transform:translate(%spx,%spx)"><g class="hand%d"><g class="round">%s</g></g></g></g>' % (
-            ' class="near%d"' % i if front else "", x, y, z, x, y, i, (HELD if move["water"] is not None and i == 0 else "") + "".join(fingers(i) for _, one in move["open"] if one == i) + mitten((-1, 1)[i], move.get("thumb") and i == 0))
+        out += '<g%s><g class="hand" style="--x:%s;--y:%s;--z:%s;transform:translate(%spx,%spx)"><g class="hand%d">%s<g class="round">%s</g>%s</g></g></g>' % (
+            ' class="near%d"' % i if front else "", x, y, z, x, y, i, '<g class="tap%d"><g class="swing%d">' % (i, i) * bool(move["songs"]), (HELD if move["water"] is not None and i == 0 else "") + "".join(fingers(i) for _, one in move["open"] if one == i) + mitten((-1, 1)[i], move.get("thumb") and i == 0), "</g></g>" * bool(move["songs"]))
     return out
 
 
@@ -681,4 +799,4 @@ def draw(move):
 
 
 def css(move):
-    return ALIVE + motion(move) + faces(move) + pops(move) + opening(move) + props(move)
+    return ALIVE + motion(move) + faces(move) + pops(move) + opening(move) + props(move) + gaze(move)
