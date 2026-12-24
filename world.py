@@ -16,14 +16,16 @@ import urllib.request
 
 NEWS = dt.timedelta(hours=12)   # how long your own news stays on the card: two cards
 SAME_DAY = dt.timedelta(days=1) # how long it still picks the song
+WEEK, MONTH = dt.timedelta(days=7), dt.timedelta(days=30)
 FEED = dt.timedelta(days=3)     # how far back to look for who gave a star
 LONGEST_NAME = 20               # longer ones would crowd the bubble
 GOOD_WEEK, GOOD_STARS = 5, 10   # Iris only mentions a number from here up, so a quiet week is never pointed out
 
-QUERY = """query($u:String!,$week:DateTime!){user(login:$u){
+QUERY = """query($u:String!,$week:DateTime!,$month:DateTime!){user(login:$u){
   name
   contributionsCollection(from:$week){totalCommitContributions commitContributionsByRepository(maxRepositories:100){contributions(first:10){nodes{occurredAt commitCount}}}}
-  pullRequests(states:MERGED,first:20,orderBy:{field:UPDATED_AT,direction:DESC}){nodes{mergedAt title labels(first:10){nodes{name}} baseRepository{name isPrivate owner{login}}}}
+  month:contributionsCollection(from:$month){totalCommitContributions}
+  pullRequests(states:MERGED,first:100,orderBy:{field:UPDATED_AT,direction:DESC}){nodes{mergedAt title labels(first:10){nodes{name}} baseRepository{name isPrivate owner{login}}}}
   newest:repositories(first:5,ownerAffiliations:OWNER,isFork:false,privacy:PUBLIC,orderBy:{field:CREATED_AT,direction:DESC}){nodes{name createdAt}}
   starred:repositories(first:100,ownerAffiliations:OWNER,isFork:false,privacy:PUBLIC,orderBy:{field:STARGAZERS,direction:DESC}){nodes{name stargazerCount primaryLanguage{color}}}}}"""
 
@@ -43,7 +45,7 @@ def fetch(url, token=None, data=None):
 
 def ask(user, token, now):
     found = fetch("https://api.github.com/graphql", token,
-                  {"query": QUERY, "variables": {"u": user, "week": stamp(now - dt.timedelta(days=7))}})
+                  {"query": QUERY, "variables": {"u": user, "week": stamp(now - WEEK), "month": stamp(now - MONTH)}})
     if found.get("errors"):
         raise RuntimeError("GitHub answered with an error: %s" % found["errors"])
     return found["data"]["user"]
@@ -186,13 +188,15 @@ def read_songs(text):
     return songs
 
 
-def song(songs, moments, dice):
-    """One for the first moment that has any. Stars mark the words in color."""
-    choice = next((songs[moment] for moment in (*moments, "quiet") if songs.get(moment)), None)
-    if not choice:
-        return song(read_songs(SONGS), moments, dice)
-    title, artist = dice.choice(choice)
-    return " ".join("*%s*" % word for word in title.replace("*", "").split()) + (" by " + artist.replace("*", "") if artist else "")
+def playlist(songs, moments, dice, most=3):
+    """A few different songs, the ones for the moment first. Stars mark the words in color."""
+    found = []
+    for moment in (*moments, "quiet"):
+        some = songs.get(moment, [])
+        found += [one for one in dice.sample(some, len(some)) if one not in found]
+    if not found:
+        return playlist(read_songs(SONGS), moments, dice, most)
+    return [" ".join("*%s*" % word for word in title.replace("*", "").split()) + (" by " + artist.replace("*", "") if artist else "") for title, artist in found[:most]]
 
 # ---------------------------------------------------------------- what to say
 
@@ -202,7 +206,7 @@ def is_bug(pull):
     return any("bug" in label for label in labels) or bool(re.search(r"^(hot)?fix(es|ed)?\b|\bbugs?\b", pull.get("title") or "", re.I))
 
 
-def news(found, user, nickname, stars):
+def news(found, user, stars=None):
     """Every (time, move, words, whether it was a bug) worth a reaction."""
     def profile(name):   # it changes whenever the card does, so it says nothing
         return name.lower() == user.lower()
@@ -211,54 +215,69 @@ def news(found, user, nickname, stars):
         repo = pull["baseRepository"]
         if repo and not repo["isPrivate"] and not (profile(repo["name"]) and profile(repo["owner"]["login"])):
             bug = is_bug(pull)
-            yield pull["mergedAt"], "confident", ("%s *fixed* a bug!" if bug else "%s *shipped* an update!") % nickname, bug
+            yield pull["mergedAt"], "confident", "a *bug* got fixed!" if bug else "", bug
     for repo in found["newest"]["nodes"]:
         if not profile(repo["name"]):
-            yield repo["createdAt"], "excited", "%s started a *new* project!" % nickname, False
-    if stars.get("latest"):
+            yield repo["createdAt"], "excited", "a *new* project just started!", False
+    if (stars or {}).get("latest"):
         yield stars["latest"], "joyful", "thanks for the *star*, %s!" % stars["name"] if stars.get("name") else "thanks for the *star*!", False
 
 
-def facts(found, nickname):
+GROWN = ("look, my new little *plant!*", "my plant grew a *little!*", "my plant has new *leaves!*", "my plant is getting *taller!*", "my plant is almost *grown!*", "my plant is in full *bloom!*")
+
+
+def shipped(found, user, now):
+    """How many updates came out lately, or nothing if none did."""
+    times = [one[0] for one in news(found, user) if one[1] == "confident"]
+    week, month = (sum(time > stamp(now - since) for time in times) for since in (WEEK, MONTH))
+    if week:
+        return "%d new *update%s* shipped this week, total %d this month" % (week, "s" * (week > 1), month)
+    return "%d update%s shipped this month" % (month, "s" * (month > 1)) if month else ""
+
+
+def facts(found, user, now):
     """Numbers worth sharing, if they are good ones."""
-    commits = found["contributionsCollection"]["totalCommitContributions"]
+    commits, month = (found.get(since, {}).get("totalCommitContributions", 0) for since in ("contributionsCollection", "month"))
     stars = sum(repo["stargazerCount"] for repo in found["starred"]["nodes"])
     if commits >= GOOD_WEEK:
-        yield "%d commits this week" % commits
+        yield "%d commits this week" % commits + (", total %d this month" % month if month > commits else "")
     if stars >= GOOD_STARS:
-        yield "%s stars on %s's projects" % (format(stars, ","), nickname)
+        yield "%s stars on GitHub so far" % format(stars, ",")
+    if shipped(found, user, now):
+        yield shipped(found, user, now)
 
 
-def react(found, user, nickname, stars, holidays, now, paper=(), songs=None):
+def react(found, user, stars, holidays, now, paper=(), songs=None, step=0):
     """What Iris does now: the move, a quiet line above the words, and the words themselves."""
-    nickname = nickname.replace("*", "")
-    worth = list(facts(found, nickname))
+    worth = list(facts(found, user, now))
 
     def between(label, things, every):
         """The facts come up regularly, one after every few things."""
         parts = max(1, len(things) // every)
-        if worth and len(things) == 1:
-            things, parts = things * len(worth), len(worth)
+        if every == 1 and worth:   # as many songs as there are facts, or the other way round
+            parts = max(len(things), len(worth))
+            things = [things[i % len(things)] for i in range(parts)]
         ends, say, labels = [math.ceil(len(things) * (i + 1) / parts) for i in range(parts)], [], []
         for i, thing in enumerate(things):
             say, labels = say + [thing], labels + [label]
             if worth and i + 1 in ends:
-                say, labels = say + [worth[ends.index(i + 1) % len(worth)]], labels + ["%s on GitHub" % nickname]
+                say, labels = say + [worth[ends.index(i + 1) % len(worth)]], labels + ["Meanwhile on GitHub"]
         return dict(say=say, label=labels)
     today = greeting(holidays, now.date())
     if today:
-        return dict(move="party", say=[today])
-    seen = sorted(news(found, user, nickname, stars), reverse=True)
+        return dict(move="party", say=[today, *worth])
+    seen = sorted(news(found, user, stars), reverse=True)
     if seen and seen[0][0] > stamp(now - NEWS):
         _, move, words, bug = seen[0]
-        return dict(move=move, say=[words, *worth], bug=bug)
+        words = words or shipped(found, user, now)
+        return dict(move=move, say=[words, *(one for one in worth if one != words)], bug=bug)
     dice = random.Random("%s %s song" % (user.lower(), now.date()))
     if now.hour < 5 or now.hour >= 22:
-        return dict(move="night", **between("Iris is listening to", [song(songs or {}, ["night"], dice)], 1))
+        return dict(move="night", **between("Iris is listening to", playlist(songs or {}, ["night"], dice), 1))
     if now.hour >= 18:
         lately = [one for one in seen if one[0] > stamp(now - SAME_DAY)]
         moments = (["bug"] if any(one[3] for one in lately) else []) + (["star"] if any(one[1] == "joyful" for one in lately) else [])
-        return dict(move="music", **between("Iris is listening to", [song(songs or {}, moments + (["weekend"] if now.weekday() > 4 else []), dice)], 1))
+        return dict(move="music", **between("Iris is listening to", playlist(songs or {}, moments + (["weekend"] if now.weekday() > 4 else []), dice), 1))
     if now.hour < 12 and paper:
         return dict(move="news", **between("Iris is reading", [title for title, _ in paper], 3))
-    return dict(move="chill", say=["hi, i'm *Iris.*", *worth])
+    return dict(move="chill", say=["hi, i'm *Iris.*", *worth[:1], *([GROWN[step - 1]] if step else []), *worth[1:]])

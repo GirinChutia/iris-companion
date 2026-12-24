@@ -44,6 +44,9 @@ def rows(words, most, size):
         def longest(cut):
             return max(sum(len(one) + 1 for one, _ in part) for part in (words[:cut], words[cut:]))
         cut = min(range(1, len(words)), key=longest)
+        for i, (word, _) in enumerate(words[:-1], 1):   # better after a comma, if both halves fit
+            if word.endswith(",") and longest(i) * LETTER * size <= 312:
+                cut = i
         return [words[:cut], words[cut:]]
     return lines
 
@@ -155,6 +158,7 @@ def card(theme, me, scene, waterings=6, flower=None, seed=""):
     labels = label if isinstance(label, list) else [label] * len(said)
     dice = random.Random(seed)
     waters = iris.MOVES[move].get("waters")
+    act = iris.play(move, random.Random(seed + move))
     right = {"news": 652, "music": 626, "night": 626, "excited": 602}.get(move, 640 if waters else 630)
     lower = 14 * (not me["role"]) + 14 * (not me["fields"])   # with less to say, the words sit a little lower
     name, letters = title(me["name"], 142 + lower, t["text"], dice)
@@ -177,7 +181,7 @@ def card(theme, me, scene, waterings=6, flower=None, seed=""):
 <style>
 {typeface(big, "".join(labels + said))}{talking}
 .letter{{animation:arrive .9s backwards}}.name{{animation:arrive 1.2s .2s backwards}}
-{iris.css(move)}{room.css(move, bug)}{flying}
+{iris.css(act)}{room.css(move, act["seconds"], bug)}{flying}
 @media (prefers-reduced-motion:reduce){{*{{animation:none!important}}}}
 </style>
 {iris.defs()}
@@ -188,7 +192,7 @@ def card(theme, me, scene, waterings=6, flower=None, seed=""):
 {room.behind(move, waterings, flower, bug)}
 {shine}
 {name}{lines}
-<g transform="translate({x} {y}) scale({size})">{iris.draw(move)}</g>
+<g transform="translate({x} {y}) scale({size})">{iris.draw(act)}</g>
 {room.water(move)}
 {words}
 {guest}
@@ -202,7 +206,6 @@ def main():
     args = argparse.ArgumentParser(description="Draw Iris's card for a GitHub profile.")
     args.add_argument("--user", help="whose public activity to follow")
     args.add_argument("--name", default="", help="the big line (defaults to the name on the profile)")
-    args.add_argument("--nickname", default="", help="what Iris calls you (defaults to your first name)")
     args.add_argument("--role", default="", help="the second line")
     args.add_argument("--fields", default="", help="the third line")
     args.add_argument("--color", default="oat latte", choices=iris.COLORS)
@@ -244,7 +247,6 @@ def main():
         holidays, songs = world.read_holidays(args.holidays), world.read_songs(args.songs)
         found = world.ask(args.user, token, now)
         me["name"] = me["name"] or found["name"] or args.user
-        nickname = args.nickname.strip() or me["name"].split()[0]
         memory, before = os.path.join(args.out, "stars.json"), {}
         if os.path.exists(memory):
             with open(memory, encoding="utf-8") as f:
@@ -264,7 +266,7 @@ def main():
             if listed != readme:
                 with open(args.readme, "w", encoding="utf-8", newline="") as f:
                     f.write(listed)
-        scene = world.react(found, args.user, nickname, stars, holidays, now, paper, songs)
+        scene = world.react(found, args.user, stars, holidays, now, paper, songs, min(room.step_of(plant["waterings"]), room.FULL))
         waterings, seed = plant["waterings"], "%s %s" % (args.user.lower(), now.date())
         save(memory, json.dumps(keep, indent=1) + "\n")
     if flower == "language":
