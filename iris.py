@@ -4,7 +4,8 @@ An SVG in a README can't run 3D or scripts, so the body is a stack of thin slice
 knows its depth, and the keyframes worked out here shift and narrow it the way a turn would.
 With animation off, every move rests in a pose that still makes sense.
 """
-from math import cos, radians, sin, sqrt
+import re
+from math import ceil, cos, radians, sin, sqrt
 
 # shell light, middle and dark, screen top and bottom, face, cheeks, hands and feet,
 # and the light around it: beside Iris on a dark and a light card, then in the corner of each
@@ -80,7 +81,7 @@ CLAP = [(2.25, -6, 48, 12), (2.5, 42, 73, 0), (2.7, 66, 75, 0), (2.92, 40, 72, 0
 MOVES = {
     "chill": dict(
         seconds=26, hands=((-78, 36, 18), (78, 36, 18)), blush=.45, waters=True,
-        face=dict(size=.95, mouth="soft"), then=dict(eyes="happy", mouth="soft"),
+        face=dict(size=.95, mouth="soft"), then=dict(eyes="happy", mouth="soft"), faces=[(1.8, 3.9), (10, 13.5), (19, 21)],
         across=[(0, 0), (4.9, 0)] + stroll(4.9, 0, -66) + stroll(14, -66, 0) + [(26, 0)],
         turn=[(0, 0), (1, -14), (3.6, -14), (4.4, 0), (5, -36), (7.6, -36), (8.1, -12), (13.3, -12), (14.1, 36), (16.6, 36), (17.3, 0), (18.3, -12),
               (21, -12), (22, 0), (23, 12), (24.2, 12), (25.2, 0), (26, 0)],
@@ -93,12 +94,10 @@ MOVES = {
               (11.6, 6, -28, 4), (12.2, 24, 24, 0), (12.4, 24, 24, 0), (12.7, 4, 30, 6), (13, -10, -26, -16), (13.3, 0, 8, 4), (13.7, 0, 0, 0)] + swing(14, 1) + waving(18.2) + [(26, 0, 0, 0)],
         right=[(0, 0, 0, 0), (4.9, 0, 0, 0)] + swing(4.9, -1) + [(12.5, 0, 0, 0), (12.7, -4, 24, -6), (13, 10, -26, 16), (13.3, 0, 8, -4), (13.7, 0, 0, 0)] + swing(14, -1) + [(26, 0, 0, 0)],
         css="""
-.first{animation:first 26s 1.5s step-end infinite}@keyframes first{0%,15%,52%,81%{opacity:1}7%,38.5%,73%{opacity:0}}
-.then{animation:then 26s 1.5s step-end infinite}@keyframes then{0%,15%,52%,81%{opacity:0}7%,38.5%,73%{opacity:1}}
 .held{animation:held 26s 1.5s step-end infinite}@keyframes held{0%,47%{opacity:0}32.3%{opacity:1}}"""),
     "confident": dict(
         seconds=9, hands=((-88, 2, 20), (66, 30, 38)), blush=.3, thumb=True, sign=CHECK,
-        face=dict(size=1.08, eyes="wink", mouth="grin", look=(-1, 0)), then=dict(size=1.08, mouth="grin", look=(-1, 0)),
+        face=dict(size=1.08, eyes="wink", mouth="grin", look=(-1, 0)), then=dict(size=1.08, mouth="grin", look=(-1, 0)), faces=[(0, 2.4), (3.8, 5.9), (6.8, 9)], calm=True,
         tip=[(0, 0), (.5, -10), (1.6, 360), (2.2, 360), (2.6, 350), (8, 350), (8.7, 360), (9, 360)],
         lift=[(0, 0), (.5, 0), (1.05, 54), (1.6, 0), (9, 0)],
         left=[(0, 8, 28, 0), (.45, 10, 42, 12), (.8, -4, 6, -20), (1.5, -2, -4, -14), (1.7, 6, 36, 8), (2.1, 8, 28, 0), (2.5, -10, -18, -16), (2.75, -3, -5, 2),
@@ -108,12 +107,10 @@ MOVES = {
         stretch=[(0, 1), (.45, .85), (.75, 1.13), (1.4, 1.04), (1.66, .85), (1.92, 1.09), (2.15, .95), (2.4, 1.03), (2.7, 1.02), (8, 1.02),
                  (8.7, 1), (9, 1)],
         css="""
-.wake,.blink{animation:none}
-.first{animation:first 9s 1.5s step-end infinite backwards}@keyframes first{0%,42%,76%{opacity:0}27%,66%{opacity:1}}
-.then{animation:then 9s 1.5s step-end infinite backwards}@keyframes then{0%,42%,76%{opacity:1}27%,66%{opacity:0}}"""),
+.wake,.blink{animation:none}"""),
     "joyful": dict(
         seconds=6, hands=((-82, -26, 40), (82, -26, 40)), blush=.75, sign=STAR,
-        face=dict(eyes="happy", mouth="open"),
+        face=dict(eyes="happy", mouth="open"), then=dict(mouth="soft"), calm=True,
         turn=[(0, 0), (.5, -26), (1, 26), (1.5, -26), (2, 0), (3.6, 0), (4.6, 360), (6, 360)],
         lift=[(0, 0), (.25, 9), (.5, 0), (.75, 9), (1, 0), (1.25, 9), (1.5, 0), (2, 0), (2.35, 5), (2.65, 0), (2.95, 5), (3.3, 0),
               (3.6, 0), (4.1, 32), (4.6, 0), (6, 0)],
@@ -125,7 +122,7 @@ MOVES = {
         css=""""""),
     "excited": dict(
         seconds=8, hands=((-86, -30, 14), (86, -30, 14)), blush=.55, sign=PLUS,
-        face=dict(size=1.08, mouth="open", look=(0, -3)),
+        face=dict(size=1.08, mouth="open", look=(0, -3)), then=dict(eyes="happy", mouth="soft"),
         turn=[(0, 0), (.4, -20), (.9, 20), (1.5, -14), (2.5, 360), (8, 360)],
         lift=[(0, 0), (.25, 0), (.45, 15), (.65, 0), (.85, 15), (1.05, 0), (1.5, 0), (1.95, 42), (2.45, 0), (8, 0)],
         roll=[(0, 0), (.45, -7), (.85, 7), (1.3, 0), (2.6, 0), (3.1, 3), (3.5, -3), (3.9, 0), (8, 0)],
@@ -134,12 +131,11 @@ MOVES = {
         left=CHEER, right=mirror(CHEER), css=""),
 }
 # a holiday is the same dance, with confetti in place of the signs
-MOVES["party"] = dict(MOVES["joyful"], sign=None, confetti=True, css=MOVES["joyful"]["css"] + """
-.bit{animation:bit 6s 1.5s infinite}@keyframes bit{0%,64%{transform:translate(var(--dx),var(--dy)) scale(.1);opacity:0;animation-timing-function:cubic-bezier(.1,.7,.3,1)}76%{transform:none;opacity:1;animation-timing-function:ease-in}96%,100%{transform:translateY(34px) rotate(120deg);opacity:0}}""")
+MOVES["party"] = dict(MOVES["joyful"], sign=None, confetti=True)
 
 
 def nodding(side):
-    return [(i * .5, 0, -5 if i % 2 else 3, side * (6 if i % 4 == 1 else -4 if i % 4 == 3 else 0)) for i in range(9)]
+    return [(i * .5, 0, -5 if i % 2 else 3 * (0 < i < 8), side * (6 if i % 4 == 1 else -4 if i % 4 == 3 else 0)) for i in range(9)]
 
 
 def resting(seconds):
@@ -148,23 +144,194 @@ def resting(seconds):
 
 # a song, with headphones on
 MOVES["music"] = dict(
-    seconds=4, hands=((-76, 42, 20), (76, 42, 20)), blush=.5, sign=NOTE, headphones=True, face=dict(eyes="happy", mouth="soft"),
-    turn=[(0, -9), (2, 9), (4, -9)], lift=[(i / 2, 5 * (i % 2)) for i in range(9)],
+    seconds=4, hands=((-76, 42, 20), (76, 42, 20)), blush=.5, sign=NOTE, headphones=True, face=dict(eyes="happy", mouth="soft"), then=dict(mouth="soft"),
+    turn=[(0, 0), (1, 9), (3, -9), (4, 0)], lift=[(i / 2, 5 * (i % 2)) for i in range(9)],
     roll=[(0, 0), (.5, -5), (1, 0), (1.5, 5), (2, 0), (2.5, -5), (3, 0), (3.5, 5), (4, 0)],
-    stretch=[(i / 2, 1.025 if i % 2 else .965) for i in range(9)], left=nodding(1), right=nodding(-1), css="\n.breath{animation:none}")
+    stretch=[(i / 2, 1.025 if i % 2 else .965) for i in range(1, 8)], left=nodding(1), right=nodding(-1), css="\n.breath{animation:none}")
+MOVES["music"]["stretch"] = [(0, 1), *MOVES["music"]["stretch"], (4, 1)]
+
+
+def slower(part, by, lift=1.0):
+    """The same, taking its time."""
+    out = {name: [(k[0] * by, *k[1:]) for k in keys] if isinstance(keys, list) and name != "hands" else keys for name, keys in part.items()}
+    return dict(out, seconds=part["seconds"] * by, lift=[(t, up * lift) for t, up in out.get("lift", [(0, 0)])])
+
+
 # the same at night: slower, with its eyes closed
-MOVES["night"] = dict(MOVES["music"], seconds=7, face=dict(eyes="closed", mouth="soft"), css="\n.breath,.wake,.blink{animation:none}",
-                      **{part: [(k[0] * 1.75, *k[1:]) for k in MOVES["music"][part]] for part in ("turn", "roll", "stretch", "left", "right")},
-                      lift=[(t * 1.75, up * .5) for t, up in MOVES["music"]["lift"]])
+MOVES["night"] = dict(slower(MOVES["music"], 1.75, .5), face=dict(eyes="closed", mouth="soft"), css="\n.breath,.wake,.blink{animation:none}")
 # the newspaper: a look up at each new headline, then on with the reading
 MOVES["news"] = dict(
-    seconds=7, hands=((-50, 28, 60), (50, 28, 60)), blush=.45, newspaper=True, face=dict(size=1, look=(0, -14)),
+    seconds=7, hands=((-50, 28, 60), (50, 28, 60)), blush=.45, newspaper=True, face=dict(size=1, look=(0, -14)), then=dict(eyes="happy", look=(0, -14)),
     roll=[(0, 0), (2, -1.1), (5, 1), (7, 0)], stretch=[(0, 1), (1.8, 1.01), (3.5, 1), (5.2, 1.01), (7, 1)],
     left=resting(7), right=resting(7), css="""
 .scan{animation:scan 7s .5s ease-in-out infinite}@keyframes scan{0%,100%{transform:translate(2px,-3px)}14%{transform:translate(-9px,-3px)}32%{transform:translate(9px,-3px)}37%{transform:translate(-9px,0)}55%{transform:translate(9px,0)}60%{transform:translate(-9px,3px)}80%{transform:translate(9px,3px)}}""")
-POP = """
-.sign{animation:sign 2.8s infinite}@keyframes sign{0%{transform:scale(0) rotate(-120deg);animation-timing-function:cubic-bezier(.2,.9,.4,1)}14%{transform:scale(1.35) rotate(12deg)}22%,80%{transform:none}50%{transform:translateY(-4px) rotate(-10deg)}90%,100%{transform:scale(0) rotate(90deg)}}
-"""
+# ---------------------------------------------------------------- the small things in between
+
+# each starts and ends at rest, so they can follow each other in any order. "smile" is when the second face shows.
+# hands here are for a hand that hangs low: play() makes them smaller for one that is already up
+UP = [(0, 0, 0, 0), (.6, -4, -50, -10), (1.1, -8, -62, -16), (2.2, -8, -62, -16), (2.9, 0, -10, -2), (3.2, 0, 0, 0)]
+FLICK = [(0, 0, 0, 0), (.25, 0, 10, 4), (.5, -6, -16, -12), (.8, 0, 8, 4), (1.05, -6, -14, -10), (1.4, 0, 4, 0), (1.7, 0, 0, 0)]
+GESTURES = {
+    "look": dict(seconds=5, turn=[(0, 0), (.7, -26), (1.9, -26), (2.9, 26), (4.1, 26), (5, 0)], roll=[(0, 0), (.7, 2), (2, 2), (2.9, -2), (4.1, -2), (5, 0)]),
+    "sway": dict(seconds=4, roll=[(0, 0), (.7, -6), (1.6, 6), (2.5, -5), (3.3, 3), (4, 0)], turn=[(0, 0), (.7, -7), (1.6, 7), (2.5, -6), (4, 0)], smile=[(.6, 3.2)]),
+    "tilt": dict(seconds=4, roll=[(0, 0), (.6, 9), (2.6, 9), (3.3, -2), (4, 0)], turn=[(0, 0), (.6, 14), (2.6, 14), (3.4, 0), (4, 0)]),
+    "nod": dict(seconds=3, tip=[(0, 0), (.4, 13), (.8, 0), (1.2, 13), (1.7, 0), (3, 0)], stretch=[(0, 1), (.4, .97), (.8, 1.01), (1.2, .97), (1.7, 1), (3, 1)], smile=[(.3, 2)]),
+    "hop": dict(seconds=2, pop=True, lift=[(0, 0), (.25, 0), (.5, 15), (.75, 0), (1.05, 11), (1.3, 0), (2, 0)], left=FLICK, right=mirror(FLICK), smile=[(.2, 1.6)],
+                stretch=[(0, 1), (.22, .88), (.45, 1.07), (.78, .89), (1, 1.05), (1.33, .93), (1.6, 1.02), (2, 1)]),
+    "stretch": dict(seconds=4, stretch=[(0, 1), (.4, .94), (1.1, 1.07), (2.2, 1.075), (2.9, .96), (3.3, 1.01), (4, 1)], left=UP, right=mirror(UP), smile=[(.8, 2.6)]),
+    "spin": dict(seconds=3, pop=True, turn=[(0, 0), (.35, -16), (1.5, 360), (3, 360)], lift=[(0, 0), (.35, 0), (.9, 26), (1.5, 0), (3, 0)], left=FLICK, right=mirror(FLICK), smile=[(1.6, 3)],
+                 stretch=[(0, 1), (.33, .87), (.6, 1.1), (1.4, 1.02), (1.6, .87), (1.9, 1.06), (2.2, .98), (2.5, 1), (3, 1)]),
+}
+
+
+def hello(right=False, out=0):
+    """A wave to whoever is looking, with one hand. Further out when something is in the way."""
+    hand = [(0, 0, 0, 0)] + [(t, x - out * min(1, y / -30), y, tilt) for t, x, y, tilt in waving(.2)]
+    side = -1 if right else 1
+    return dict(seconds=4, turn=[(0, 0), (.7, -10 * side), (2.8, -10 * side), (3.6, 0), (4, 0)], roll=[(0, 0), (.7, 4 * side), (1.4, 1 * side), (2.1, 4 * side), (2.8, 3 * side), (3.6, 0), (4, 0)],
+                smile=[(.5, 3.2)], **{"right" if right else "left": mirror(hand) if right else hand})
+
+
+def beat(seconds=4, lift=5):
+    return [(i / 2, lift * (i % 2)) for i in range(seconds * 2 + 1)]
+
+
+def swaying(side):
+    """A hand up in the air, from side to side with the music."""
+    return [(0, 0, 0, 0), (.3, -22, -30, -8)] + [(.6 + i * .5, -20 + (-9 if i % 2 else 9) * side, -92, -16 if i % 2 else 10) for i in range(6)] + [(3.5, -22, -34, -8), (4, 0, 0, 0)]
+
+
+# with music, every one of them stays on the beat
+STEPS_TO = {
+    "wide": dict(seconds=4, roll=[(0, 0), (.5, -9), (1.5, 9), (2.5, -9), (3.5, 6), (4, 0)], lift=[(0, 0), (1, 9), (2, 0), (3, 9), (4, 0)], left=nodding(1), right=nodding(-1)),
+    "around": dict(seconds=4, turn=[(0, 0), (.6, -27), (1.6, -27), (2.4, 27), (3.3, 27), (4, 0)], lift=beat(), left=nodding(1), right=nodding(-1), smile=[(.5, 3.4)]),
+    "chin": dict(seconds=4, tip=[(i / 2, 11 * (i % 2)) for i in range(9)], roll=[(0, 0), (1, 4), (3, -4), (4, 0)]),
+    "air": dict(seconds=4, pop=True, lift=beat(lift=7), roll=[(0, 0), (1, -6), (1.5, 6), (2, -6), (2.5, 6), (3, -3), (4, 0)], left=swaying(1), right=mirror(swaying(-1))),
+    "spin": dict(GESTURES["spin"], seconds=4, turn=GESTURES["spin"]["turn"][:-1] + [(4, 360)], lift=[(0, 0), (.35, 0), (.9, 24), (1.5, 0), (2, 5), (2.5, 0), (3, 5), (3.5, 0), (4, 0)],
+                 stretch=GESTURES["spin"]["stretch"][:-1] + [(4, 1)], left=FLICK + [(4, 0, 0, 0)], right=mirror(FLICK) + [(4, 0, 0, 0)]),
+}
+PLAY = {   # what can follow each move, and how many of them
+    "chill": ("look sway tilt nod stretch", 3), "confident": ("look sway tilt nod stretch", 4), "joyful": ("look sway tilt nod spin", 4),
+    "excited": ("look sway tilt nod stretch", 4), "party": ("sway spin hop tilt nod", 4),
+    "music": ("wide around chin air spin", 5), "night": ("wide around chin", 3), "news": ("look tilt nod sway", 4)}
+
+
+LOWER, RAISE = dict(seconds=1, name="lower"), dict(seconds=1, name="raise")
+
+
+def play(name, dice):
+    """Hello first, then the move, and then small things in an order of their own every day. It takes about half a minute to come round again."""
+    main, (kinds, count) = MOVES[name], PLAY[name]
+    out = 46 if "newspaper" in main else 20 if main.get("thumb") else 16 if "headphones" in main else 0
+    if "headphones" in main:
+        parts = [dict(STEPS_TO[one]) for one in dice.sample(kinds.split(), count)]
+        if name == "night":
+            parts = [dict(slower(part, 1.75, .5), smile=[]) for part in parts]   # it only opens its eyes to say hello
+        parts.insert(len(parts) // 2, main)
+    else:
+        parts = [GESTURES[one] for one in dice.sample(kinds.split(), count)]
+        if "newspaper" in main:   # both hands are busy, and it reads on in between
+            parts = [part for one in parts for part in (dict(one, left=None, right=None, turn=[(t, v * .6) for t, v in one.get("turn", [(0, 0)])]), main)][:-1]
+        if main.get("thumb"):
+            parts = [dict(part, left=None) for part in parts]
+        if "newspaper" not in main and "waters" not in main:   # and once more later on
+            parts.insert(len(parts) // 2, hello(main.get("thumb"), out))
+    tired = main["hands"][0][1] < 0 and not main.get("thumb")   # after a dance, hands that were up come down
+    if tired:
+        parts = [LOWER, *parts]
+    if "waters" in main:   # it has a hello of its own
+        parts = [main, *parts]
+    else:
+        parts = [hello(main.get("thumb"), out), *([RAISE] if tired else []), main, *parts]
+    out, start = dict(main, faces=[], pops=[]), 0
+    channels = {one: [] for one in ("turn", "tip", "lift", "roll", "stretch", "left", "right", *(["across"] if "across" in main else []))}
+    rest = {one: main[one][0][1:] if one in main else (1 if one == "stretch" else 0,) for one in channels}
+    for part in parts:
+        first = part is main
+        for one, keys in channels.items():
+            home = rest[one]
+            if one in ("turn", "tip") and keys:   # a whole turn later it stands the same way
+                home = keys[-1][1:]
+            moves = part.get(one)
+            if tired and not first and one in ("left", "right"):
+                up, home = home, (home[0], home[1] + 62, home[2])
+                if part in (LOWER, RAISE):
+                    keys += [(start, *(up if part is LOWER else home)), (start + 1, *(home if part is LOWER else up))]
+                    continue
+            if not moves:
+                keys += [(start, *home), (start + part["seconds"], *home)]
+            elif one in ("left", "right") and not first:
+                side = main["hands"][one == "right"]
+                reach = min(1, (side[1] + home[1] + 30) / 66)
+                keys += [(start + t, home[0] + x, home[1] + y * reach, home[2] + tilt) for t, x, y, tilt in moves]
+            elif one in ("turn", "tip"):
+                keys += [(start + t, home[0] + v) for t, v in moves]
+            else:
+                keys += [(start + k[0], *k[1:]) for k in moves]
+        if first:
+            out["faces"] += [(start + a, start + b) for a, b in main.get("faces", [])]
+        elif "then" in main:
+            smile = part.get("smile", [])
+            if main.get("calm"):   # the big face is for the big move
+                smile = [(0, part["seconds"])]
+            out["faces"] += [(start + a, start + b) for a, b in smile]
+        if first or part.get("pop"):
+            out["pops"].append((start, part["seconds"]))
+        start += part["seconds"]
+        for keys in channels.values():   # what was done early waits for the rest
+            if keys[-1][0] < start:
+                keys.append((start, *keys[-1][1:]))
+    out["seconds"] = ceil(start)
+    out.update({one: keys + ([(out["seconds"], *keys[-1][1:])] if out["seconds"] > start else []) for one, keys in channels.items()})
+    out["css"] = longer(main["css"], main["seconds"], out["seconds"]) if "waters" in main else main["css"]
+    return out
+
+
+def longer(css, seconds, total):
+    """Keyframes made for a move, when that move is only the start of something longer."""
+    css = re.sub(r"([\d.]+)%(?=[,{])", lambda at: at[0] if at[1] == "100" else num(float(at[1]) * seconds / total) + "%", css)
+    return re.sub(r"(?<= )%ds\b" % seconds, "%ds" % total, css)
+
+
+def faces(move):
+    """Which of its two faces shows when."""
+    if "then" not in move:
+        return ""
+    total, shows = move["seconds"], []
+    for a, b in move["faces"]:
+        if shows and a - shows[-1][1] < .05:
+            shows[-1][1] = b
+        else:
+            shows.append([a, b])
+    edges = {0: 0}
+    for a, b in shows:
+        edges.update({a: 1, b: 0})
+    return "".join("\n.%s{animation:%s %ds 1.5s step-end infinite backwards}@keyframes %s{%s}" % (
+        name, name, total, name, "".join("%s%%{opacity:%d}" % (num(100 * t / total), shown == want) for t, shown in sorted(edges.items()) if t < total)) for name, want in (("first", 0), ("then", 1)))
+
+
+def pops(move):
+    """The signs or the confetti, with the big moves only."""
+    total, keys = move["seconds"], ""
+    if move.get("confetti"):
+        hidden, last = "{transform:translate(var(--dx),var(--dy)) scale(.1);opacity:0;animation-timing-function:cubic-bezier(.1,.7,.3,1)}", 0
+        for start, lasts in move["pops"]:
+            burst = start + (3.8 if lasts > 4 else .5)
+            keys += "%s%%,%s%%%s%s%%{transform:none;opacity:1;animation-timing-function:ease-in}%s%%{transform:translateY(34px) rotate(120deg);opacity:0;animation-timing-function:step-end}" % (
+                *(num(100 * t / total) for t in (last, burst)), hidden, *(num(100 * t / total) for t in (burst + .75, burst + 2)))
+            last = burst + 2.01
+        return "\n.bit{animation:bit %ds 1.5s infinite backwards}@keyframes bit{%s%s%%,100%%%s}" % (total, keys, num(100 * last / total), hidden)
+    if not move.get("sign"):
+        return ""
+    gone = "{transform:scale(0) rotate(-25deg);animation-timing-function:cubic-bezier(.2,.9,.4,1)}"
+    for start, lasts in move["pops"]:   # once each time, and it stays a little
+        end = start + min(lasts - .3, 3.8)
+        keys += "".join("%s%%%s" % (num(100 * t / total), look) for t, look in (
+            (start + .1, gone), (start + .7, "{transform:none}"), ((start + end) / 2, "{transform:translateY(-3px) rotate(-5deg)}"), (end - .5, "{transform:none}"),
+            (end, "{transform:scale(0);animation-timing-function:step-end}")))
+    return "\n.sign{animation:sign %ds infinite backwards}@keyframes sign{0%%%s%s100%%%s}" % (total, gone, keys, gone)
+
+
 ALIVE = """
 .breath{transform-origin:0 -8px;animation:breath 4.6s ease-in-out infinite}@keyframes breath{50%{transform:scale(1.014,.982)}}
 .blink{transform-origin:0 -74px;animation:blink 5.1s 2s infinite}@keyframes blink{0%,42%,46%,100%{transform:none}44%{transform:scaleY(.08)}}
@@ -246,7 +413,7 @@ def motion(move):
         del smooth["trip"]
     css = "".join(".%s{animation:%s %ds 1.5s linear infinite}@keyframes %s{%s}" % (n, n, move["seconds"], n, keys) for n, keys in smooth.items())
     for i, side in enumerate(("left", "right")):
-        css += ".hand%d{animation:hand%d %ds 1.5s ease-in-out infinite}@keyframes hand%d{%s}" % (i, i, move["seconds"], i, "".join(
+        css += ".hand%d{animation:hand%d %ds 1.5s ease-in-out infinite backwards}@keyframes hand%d{%s}" % (i, i, move["seconds"], i, "".join(
             "%s%%{transform:translate(%spx,%spx) rotate(%sdeg)}" % (num(t / move["seconds"] * 100), num(x), num(y), num(tilt)) for t, x, y, tilt in move[side]))
     for i in range(2 if "steps" in move else 0):   # one foot up, then the other
         ups = [(start + STEP * (n + part), y) for start in move["steps"] for n in range(i, STEPS, 2) for part, y in ((0, 0), (.5, -8), (1, 0))]
@@ -365,16 +532,15 @@ def confetti():
 
 
 def signs(shape):
-    """Three small signs beside Iris, popping up one after another."""
-    spots = (98, -156, .66), (-120, -124, .52), (114, -44, .46)
-    return "".join('<g transform="translate(%d %d) scale(%s)"><path class="sign" style="animation-delay:%.1fs" d="%s" fill="none" stroke="%s" '
-                   'stroke-width="10.5" stroke-linecap="round" stroke-linejoin="round"/></g>' % (x, y, s, -1.1 + i * .3, shape, SIGNS[i])
+    """Three small signs beside Iris, coming up one after another. Small and soft: Iris is what to look at."""
+    spots = (92, -146, .4), (-108, -116, .33), (106, -52, .28)
+    return "".join('<g transform="translate(%d %d) scale(%s)"><path class="sign" style="animation-delay:%.1fs" d="%s" fill="none" stroke="%s" opacity=".8" '
+                   'stroke-width="10.5" stroke-linecap="round" stroke-linejoin="round"/></g>' % (x, y, s, 1.5 + i * .45, shape, SIGNS[i])
                    for i, (x, y, s) in enumerate(spots))
 
 
-def draw(name):
-    """Iris standing on 0,0."""
-    move = MOVES[name]
+def draw(move):
+    """Iris standing on 0,0, doing what play() came up with."""
     walks = "across" in move
     shell = pillow(0, 74, 63)
     slices = []
@@ -386,7 +552,8 @@ def draw(name):
                    % (num(s * 45 + look[0] * .35), num(look[1] * .3 - 52), BLUSH, move["blush"]) for s in (-1, 1))
     face += '<g class="wake"><g class="blink"><g class="first">%s</g></g></g>' % expression(**move["face"])
     if "then" in move:
-        face += '<g class="then" opacity="0">%s</g>' % expression(**move["then"])
+        blinks = ' class="blink"' if "eyes" not in move["then"] else ""
+        face += '<g class="then" opacity="0"><g%s>%s</g></g>' % (blinks, expression(**move["then"]))
     if move.get("newspaper"):
         face = '<g class="scan">%s</g>' % face
     behind, before = headphones() if move.get("headphones") else ("", slice_at(DEPTH + 8, NEWSPAPER) if move.get("newspaper") else "")
@@ -409,5 +576,5 @@ def draw(name):
     return art
 
 
-def css(name):
-    return ALIVE + motion(MOVES[name]) + MOVES[name]["css"] + (POP if MOVES[name].get("sign") else "")
+def css(move):
+    return ALIVE + motion(move) + move["css"] + faces(move) + pops(move)

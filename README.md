@@ -2,7 +2,7 @@
 
 Iris is a small guy who lives at the top of your GitHub profile. It cheers when you ship something, start a project or get a star. The rest of the day it reads the news, listens to music and looks after a small plant that grows when you commit. Sometimes a butterfly sits on your name.
 
-<img alt="A light profile card with a name and role on the left. On the right, a small round robot winks with a thumbs up and says: Ada shipped an update!" src="examples/confident/light.svg" width="830">
+<img alt="A light profile card with a name and role on the left. On the right, a small round robot winks with a thumbs up and says: 3 new updates shipped this week, total 8 this month" src="examples/confident/light.svg" width="830">
 
 It has a dark side too:
 
@@ -39,10 +39,7 @@ jobs:
 **3.** Put this at the top of your README:
 
 ```html
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="iris/dark.svg">
-  <img alt="Your Name. Iris, a small robot, keeps me company." src="iris/light.svg" width="830">
-</picture>
+<img alt="Your Name. Iris, a small robot, keeps me company." src="iris/light.svg" width="830">
 ```
 
 Iris redraws the card every six hours. You don't have to do anything else.
@@ -54,9 +51,9 @@ Your own moments come first, and stay for about 12 hours. A holiday stays all da
 | When | Iris | and says |
 | :-- | :-- | :-- |
 | It's one of your holidays | dances and throws confetti | "happy new year!" |
-| You merged a pull request | does a flip, then winks as check marks pop up | "Ada shipped an update!" |
-| It fixed a bug | does the same, and a ladybug walks by | "Ada fixed a bug!" |
-| You made a new repository | hops, then jumps and spins as plus signs pop up | "Ada started a new project!" |
+| You merged a pull request | waves, does a flip, and winks as check marks pop up | "3 new updates shipped this week, total 8 this month" |
+| It fixed a bug | does the same, and a ladybug walks by | "a bug got fixed!" |
+| You made a new repository | hops, then jumps and spins as plus signs pop up | "a new project just started!" |
 | Someone starred your work | dances as little stars pop up | "thanks for the star, octocat!" |
 
 The rest of the time, Iris has its own day:
@@ -68,26 +65,17 @@ The rest of the time, Iris has its own day:
 | Evening, 6 to 10 | listens to a song that fits your day |
 | Night, 10 to 5 | listens to a quiet one, with its eyes closed |
 
-Between the headlines, the songs and everything else, Iris keeps telling visitors about you: your commits this week, and the stars on your projects. Only a holiday has the card to itself.
+Between the headlines, the songs and everything else, Iris keeps telling visitors about you: your commits and updates this week and this month, and your stars. An update is a pull request that you merged. It starts with a wave to say hi. In between the big moves it looks around, stretches, sways or hops, in a new order every day.
 
 Set your [`timezone`](#make-it-yours), or Iris lives in UTC. You can change its colors, its songs and more, too.
 
-It only mentions them from 5 commits or 10 stars up. It never points out a quiet week, and it never looks sad.
+It only mentions commits when there are 5 this week, and stars from 10 up. A month is the last 30 days. It never points out a quiet week, and it never looks sad.
 
 Only public activity counts.
 
 ## The plant
 
-The plant is an iris too. Every day you commit waters it once, and it grows one step:
-
-1. a seed
-2. a sprout
-3. the first leaves
-4. taller leaves
-5. a bud
-6. a flower
-
-The flower stays for four more waterings, and then Iris plants a new seed. A quiet day only means the plant waits. It never wilts.
+The plant is an iris too. It starts small, with a tiny flower. Every day you commit waters it once, and it grows a little: taller, with bigger leaves and a bigger flower. After six waterings it is fully grown. It stays for four more, and then Iris gets a new little one. A quiet day only means the plant waits. It never wilts.
 
 ## Make it yours
 
@@ -98,7 +86,6 @@ Everything is set in one place: under `with:` in `.github/workflows/iris.yml`. H
           name: Your Name
           role: What you do
           fields: A few, things, you love
-          nickname: You
           color: lavender
           flower: gold
           timezone: Asia/Kolkata
@@ -122,7 +109,6 @@ Save the file, then run **iris** again from the Actions tab to see the change. I
 | :-- | :-- | :-- |
 | `name` | The big line | The name on your profile |
 | `role`, `fields` | The two smaller lines | They stay empty |
-| `nickname` | What Iris calls you | Your first name |
 | `color` | The color of Iris | `oat latte` |
 | `flower` | The color of the flower | `pink` |
 | `timezone` | Where you are, so that Iris reads in your morning and sleeps at your night | `UTC` |
@@ -135,13 +121,16 @@ Save the file, then run **iris** again from the Actions tab to see the change. I
 
 ### Light and dark
 
-Iris draws both cards every time. The lines from step 3 show the light one, and switch to the dark one for visitors who use GitHub in dark mode. To show the light one to everybody, use only this:
+The card is light for everybody. Iris draws a dark one every time too. To switch to it for visitors who use GitHub in dark mode, use this in your README instead:
 
 ```html
-<img alt="Your Name. Iris, a small robot, keeps me company." src="iris/light.svg" width="830">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="iris/dark.svg">
+  <img alt="Your Name. Iris, a small robot, keeps me company." src="iris/light.svg" width="830">
+</picture>
 ```
 
-For the dark one, write `iris/dark.svg` instead.
+To show the dark one to everybody, write `iris/dark.svg` in the line from step 3.
 
 ### Colors
 
@@ -174,7 +163,7 @@ Each line is a moment and a song, like `night: O Sanam by Lucky Ali`.
 | `star` | On the evening after someone starred your work |
 | `night` | At night |
 
-Give a moment more than one song, and Iris picks one for the day. A moment without a song gets one of your `quiet` ones, or one of Iris's own if you have none. A card can't play sound, so visitors only see the title.
+Iris plays up to three songs in turn: the ones for the moment first, and then your `quiet` ones. Without any that fit, it plays its own. A card can't play sound, so visitors only see the title.
 
 ### Holidays
 
@@ -190,10 +179,7 @@ There are two ways to let people open the stories. Use one or both.
 
 ```html
 <a href="iris/news.md">
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="iris/dark.svg">
-  <img alt="Your Name. Iris, a small robot, keeps me company." src="iris/light.svg" width="830">
-</picture>
+<img alt="Your Name. Iris, a small robot, keeps me company." src="iris/light.svg" width="830">
 </a>
 ```
 

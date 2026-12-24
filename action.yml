@@ -9,9 +9,6 @@ inputs:
   name:
     description: The big line. Defaults to the name on your profile.
     default: ""
-  nickname:
-    description: What Iris calls you. Defaults to your first name.
-    default: ""
   role:
     description: The second line.
     default: ""
@@ -59,7 +56,6 @@ runs:
       env:   # passed this way so that nothing you type is run as a command
         GITHUB_TOKEN: ${{ inputs.token }}
         IRIS_NAME: ${{ inputs.name }}
-        IRIS_NICKNAME: ${{ inputs.nickname }}
         IRIS_ROLE: ${{ inputs.role }}
         IRIS_FIELDS: ${{ inputs.fields }}
         IRIS_COLOR: ${{ inputs.color }}
@@ -72,7 +68,7 @@ runs:
         IRIS_USER: ${{ inputs.user }}
         IRIS_PATH: ${{ inputs.path }}
       run: |
-        python3 "$GITHUB_ACTION_PATH/card.py" --user="$IRIS_USER" --name="$IRIS_NAME" --nickname="$IRIS_NICKNAME" \
+        python3 "$GITHUB_ACTION_PATH/card.py" --user="$IRIS_USER" --name="$IRIS_NAME" \
           --role="$IRIS_ROLE" --fields="$IRIS_FIELDS" --color="$IRIS_COLOR" --flower="$IRIS_FLOWER" --timezone="$IRIS_TIMEZONE" \
           --holidays="$IRIS_HOLIDAYS" --songs="$IRIS_SONGS" --news="$IRIS_NEWS" --skip="$IRIS_SKIP" --out="$IRIS_PATH"
     - name: Save Iris if anything changed

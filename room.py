@@ -13,7 +13,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 W, H = 830, 300
 PLANT = 524, 249     # where the pot stands
 CAN = 573, 241.7     # where the can waits: Iris's hand reaches exactly here
-FULL, NEXT = 6, 10   # the watering it blooms at, and the last one before Iris plants a new seed
+FULL, NEXT = 6, 10   # the watering it blooms at, and the last one before Iris gets a new little one
 VIOLET = "#9a86e2"
 FLOWERS = {"pink": "#e0568f", "violet": "#7f67d6", "blue": "#3f8fd8", "gold": "#f0a51e", "coral": "#e8694a", "white": "#f1ece6"}
 PETALS = FLOWERS["pink"]
@@ -81,15 +81,10 @@ def grain(theme):
 # ---------------------------------------------------------------- the plant
 
 # all of these grow up from 0,0, the middle of the soil
-SEED = ('<path d="M-12 1Q-8-6 0-6T12 1Q0 5-12 1Z" fill="#54331f"/><path d="M-4-5C-5-12 1-15 5-11C8-7 3-3-1-3Z" fill="#d9a862"/>'
-        '<path d="M-2-6C-2-10 1-12 3-11" stroke="#f3d7a0" stroke-width="1.6" fill="none" stroke-linecap="round"/>')
-SPROUT = ('<path d="M0 2Q-2-8 0-18" stroke="url(#leafa)" stroke-width="4.5" fill="none"/><path d="M0-15C-5-26-15-27-20-23C-17-14-8-11 0-15Z" fill="url(#leafa)"/>'
-          '<path d="M0-16C4-29 14-32 20-29C18-19 9-13 0-16Z" fill="url(#leafb)"/>')
 LEAVES = ('<path d="M-9 1C-17-8-27-14-37-15C-32-4-20 3-7 3Z" fill="url(#leafb)"/>'
           '<path d="M-4 0C-15-16-22-32-25-52C-10-40-1-20 3 0Z" fill="url(#leafa)"/><path d="M-4 0C-13-16-20-32-25-52C-17-36-7-18-1 0Z" fill="#a8d9a3" opacity=".75"/>'
           '<path d="M1 0C6-20 16-34 29-42C28-26 17-8 9 0Z" fill="url(#leafb)"/><path d="M5 0C12-16 20-30 29-42C28-26 17-8 9 0Z" fill="#3f7047" opacity=".6"/>')
 STALK = '<path d="M0 2Q-3-28 0-54" stroke="#6aa56d" stroke-width="5" fill="none"/><path d="M-1 2Q-4-28-1-54" stroke="#a8d9a3" stroke-width="1.4" fill="none" opacity=".8"/>'
-BUD = '<path d="M0-52C-8-59-7-73 0-81C7-73 8-59 0-52Z" fill="url(#petal)"/><path d="M-5.5-51C-7-60-3-65 0-68C3-65 7-60 5.5-51Z" fill="url(#leafa)"/>'
 FLOWER = ('<path d="M-3-1C-18-6-20-21-12-30C-3-24 0-10-1 0Z" fill="url(#petalb)"/><path d="M3-1C18-6 20-21 12-30C3-24 0-10 1 0Z" fill="{back}"/>'
           '<path d="M0 2C-11-8-12-26 0-37C12-26 11-8 0 2Z" fill="url(#petal)"/><path d="M0-1Q-3-18 0-33" stroke="{shine}" stroke-width="1.6" opacity=".7" fill="none" stroke-linecap="round"/>'
           '<path d="M-1-4C-15-10-31-3-30 12C-19 18-5 11-1-2Z" fill="url(#fall)"/><path d="M-3-4C-14-8-26-4-28 6C-19 1-10-1-3-1Z" fill="{top}"/>'
@@ -105,10 +100,15 @@ def leaves(size):
     return '<g transform="scale(%s)">%s</g>' % (size, LEAVES)
 
 
+# how big the leaves are, how tall the stalk is and how big the flower is, at each step
+SIZES = (.44, 16, .46), (.57, 24, .57), (.7, 32, .68), (.83, 40, .79), (.96, 48, .9), (1.08, 56, 1)
+
+
 def grown(step, color=None):
-    """The plant at each step, from an empty pot to a flower."""
-    tall = leaves(1.08) + STALK
-    return ("", SEED, SPROUT, leaves(.7), leaves(.95), tall + BUD, tall + '<g transform="translate(0 -56)">%s</g>' % FLOWER.format(**petals(color or PETALS)))[step]
+    """The plant at each step. It has a flower from the first day, and all of it grows."""
+    leaf, tall, bloom = SIZES[step - 1]
+    return '%s<g transform="scale(%s %s)">%s</g><g transform="translate(0 %s) scale(%s)">%s</g>' % (
+        leaves(leaf), iris.num(max(.6, tall / 56)), iris.num(tall / 56), STALK, -tall, bloom, FLOWER.format(**petals(color or PETALS)))
 
 
 def step_of(waterings):
@@ -116,24 +116,22 @@ def step_of(waterings):
 
 
 def perch(waterings, watered=False):
-    """Where the butterfly sits: on the flower or the bud, and until then on the edge of the pot.
+    """Where the butterfly sits: on top of the flower.
 
     On a watering day the last step has yet to grow when it sets off, so it sits where both fit.
     """
-    step = step_of(waterings)
-    if step >= FULL:
-        return (526, 175.5) if watered and step == FULL else (528, 171.2)
-    return (524, 176.5) if step == FULL - 1 and not watered else (537, 226.5)
+    step = min(step_of(waterings), FULL)
+    top = [tall + 37 * bloom for _, tall, bloom in SIZES]
+    high = (top[step - 1] + top[step - 2]) / 2 if watered and 1 < step_of(waterings) <= FULL else top[step - 1]
+    return 526 + 2 * SIZES[step - 1][2], round(171.2 + .62 * (top[-1] - high), 1)
 
 
 def plant(waterings, watered, color=None):
     """The pot. When Iris is there to water it, the latest step is seen happening, once, and stays."""
     step = step_of(waterings)
     now = grown(min(step, FULL), color)
-    if watered and step == FULL:   # only the bud changes
-        now = ('%s<g class="was" opacity="0">%s</g><g transform="translate(0 -56)"><g class="now">%s</g></g>' % (leaves(1.08) + STALK, BUD, FLOWER.format(**petals(color or PETALS))))
-    elif watered and step < FULL:
-        now = '<g class="was" opacity="0">%s</g><g class="now">%s</g>' % (grown(step - 1), now)
+    if watered and 1 < step <= FULL:
+        now = '<g class="was" opacity="0">%s</g><g class="now">%s</g>' % (grown(step - 1, color), now)
     return '<g transform="translate(%s %s) scale(.62)">%s<g transform="translate(0 -34)"><g class="perk">%s</g></g></g>' % (*PLANT, POT, now)
 
 # ---------------------------------------------------------------- the rest
@@ -178,13 +176,13 @@ CRAWL = """
 .legs{animation:legs .3s linear infinite}@keyframes legs{50%{transform:translateY(-.7px)}}"""
 
 
-def css(move, bug=False):
+def css(move, seconds, bug=False):
     """Timed to the move that waters: the can is in Iris's hand from 32.3% to 47%, and the plant grows at 41%."""
     if not iris.MOVES[move].get("waters"):
         return CRAWL if bug else ""
-    return (CRAWL if bug else "") + """
+    return (CRAWL if bug else "") + iris.longer("""
 .rest{animation:rest 26s 1.5s step-end infinite}@keyframes rest{0%,47%{opacity:1}32.3%{opacity:0}}
 .was{animation:was 26s 1.5s both}@keyframes was{0%,41%{opacity:1}42%,100%{opacity:0}}
-.now{animation:now 26s 1.5s both}@keyframes now{0%,41%{transform:scale(.55);opacity:0}42%{opacity:1}45%{transform:scale(1.16)}47.5%,100%{transform:none;opacity:1}}
+.now{animation:now 26s 1.5s both}@keyframes now{0%,41%{transform:scale(.82);opacity:0}42%{opacity:1}45%{transform:scale(1.08)}47.5%,100%{transform:none;opacity:1}}
 .perk{animation:perk 26s 1.5s ease-in-out infinite}@keyframes perk{0%,41%,52%,100%{transform:none}43%{transform:scale(1.08,.92)}45%{transform:rotate(-5deg)}47%{transform:rotate(4deg)}49.5%{transform:rotate(-2deg)}}
-.drop{animation:drop 26s ease-in infinite}@keyframes drop{0%,36.4%,43.5%,100%{transform:none;opacity:0}36.5%,38.3%,40.1%{transform:none;opacity:1}38.2%,40%,41.8%{transform:translateY(12px);opacity:.9}43.4%{transform:translateY(12px);opacity:0}}"""
+.drop{animation:drop 26s ease-in infinite}@keyframes drop{0%,36.4%,43.5%,100%{transform:none;opacity:0}36.5%,38.3%,40.1%{transform:none;opacity:1}38.2%,40%,41.8%{transform:translateY(12px);opacity:.9}43.4%{transform:translateY(12px);opacity:0}}""", 26, seconds)
