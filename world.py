@@ -313,19 +313,28 @@ def shipped(found, user, now):
 OPENING, WATERING, MUSIC, READING, EACH, STORIES = 44, 22, 40, 40, 11, 4   # seconds for each part of the round, the most for one line, and how many headlines
 
 
+HELLO = "hi, i'm *Iris!* here's what's new"
+
+
 def cues(move, said):
     """What each line of the opening is about, for Iris to act on."""
     out = []
     for words in (words.replace("*", "") for words in said):
-        out.append("stars" if words.endswith("stars on GitHub so far") else None if words.startswith("hi") else "main")
+        out.append("stars" if words.endswith("stars so far") else None if words.startswith("hi") else "main")
     first = out.index("main") if "main" in out else None
     return [None if cue == "main" and (i != first or move == "chill") else cue for i, cue in enumerate(out)]
 
 
-def lines(move, said, songs=(), paper=(), water=True):
+def fresh(name):
+    """The small line above your numbers."""
+    first = (name.split() or [""])[0]
+    return "Fresh from %s's GitHub" % first if first and plain(first) == first and len(first) <= LONGEST_NAME else "Fresh from GitHub"
+
+
+def lines(move, said, songs=(), paper=(), water=True, name=""):
     """The whole round, line by line: hi and your numbers, the plant, some music and the news. iris.play acts it out."""
     said, stories = said[:4], [title for title, _ in paper][:STORIES]
-    out = [dict(say=one, label="", cue=cue, lasts=min(EACH, OPENING / len(said))) for one, cue in zip(said, cues(move, said))]
+    out = [dict(say=one, label=fresh(name) if i else "", cue=cue, lasts=min(EACH, OPENING / len(said))) for i, (one, cue) in enumerate(zip(said, cues(move, said)))]
     out += [dict(say="", label="", cue="water", lasts=WATERING)] * water   # no words: there is something to see
     out += [dict(say=one, label="Iris is listening to", cue="music", lasts=MUSIC / len(songs)) for one in songs]
     return out + [dict(say=one, label="Iris is reading", cue="news", lasts=READING / len(stories)) for one in stories]
@@ -338,12 +347,12 @@ def facts(found, user, now):
     if commits >= GOOD_WEEK:
         yield "*%d* commits this week" % commits + (", total *%d* this month" % month if month > commits else "")
     if stars >= GOOD_STARS:
-        yield "*%s* stars on GitHub so far" % format(stars, ",")
+        yield "*%s* stars so far" % format(stars, ",")
     if shipped(found, user, now):
         yield shipped(found, user, now)
 
 
-def react(found, user, stars, holidays, now, paper=(), songs=None):
+def react(found, user, stars, holidays, now, paper=(), songs=None, name=""):
     """What Iris does now: how it starts, and every line of the round."""
     worth, bug = list(facts(found, user, now)), False
     seen = sorted(news(found, user, stars), reverse=True)
@@ -353,12 +362,12 @@ def react(found, user, stars, holidays, now, paper=(), songs=None):
     elif seen and seen[0][0] > stamp(now - NEWS):
         _, move, words, bug = seen[0]
         words = words or shipped(found, user, now)
-        said = ["hi *there!*", words, *(one for one in worth if one != words)]
+        said = [HELLO, words, *(one for one in worth if one != words)]
     else:
-        move, said = "chill", ["hi, i'm *Iris.*", *worth]
+        move, said = "chill", [HELLO, *worth] if worth else ["hi, i'm *Iris!*"]
     night = now.hour < 5 or now.hour >= 22
     lately = [one for one in seen if one[0] > stamp(now - SAME_DAY)]
     moments = ["night"] if night else [moment for moment, fits in (
         ("bug", any(one[3] for one in lately)), ("star", any(one[1] == "joyful" for one in lately)), ("weekend", now.weekday() > 4)) if fits]
     tunes = playlist(songs or {}, moments, user, now)
-    return dict(move=move, lines=lines(move, said, tunes, paper), night=night, bug=bug)
+    return dict(move=move, lines=lines(move, said, tunes, paper, name=name), night=night, bug=bug)

@@ -44,10 +44,10 @@ def does(*args, **kwargs):
 
 class Reactions(unittest.TestCase):
     def test_an_ordinary_afternoon(self):
-        self.assertEqual(does(), ("chill", ["hi, i'm *Iris.*"]))
+        self.assertEqual(does(), ("chill", ["hi, i'm *Iris!*"]))
 
     def test_your_news_stays_for_two_cards(self):
-        self.assertEqual(does(pulls=[(11, PUBLIC)]), ("confident", ["hi *there!*", "*1* *new* *update* shipped this week, total *1* this month"]))
+        self.assertEqual(does(pulls=[(11, PUBLIC)]), ("confident", [world.HELLO, "*1* *new* *update* shipped this week, total *1* this month"]))
         self.assertEqual(does(pulls=[(13, PUBLIC)])[0], "chill")
 
     def test_private_deleted_and_profile_repositories_say_nothing(self):
@@ -56,15 +56,15 @@ class Reactions(unittest.TestCase):
         self.assertEqual(does(repos=[("ME", 5)])[0], "chill")
 
     def test_the_latest_news_wins(self):
-        self.assertEqual(does(pulls=[(5, PUBLIC)], repos=[("new", 2)]), ("excited", ["hi *there!*", "a *new* project just started!", "*1* *new* *update* shipped this week, total *1* this month"]))
-        self.assertEqual(does({"latest": ago(1), "name": "octocat"}, pulls=[(5, PUBLIC)]), ("joyful", ["hi *there!*", "thanks for the *star*, octocat!", "*1* *new* *update* shipped this week, total *1* this month"]))
+        self.assertEqual(does(pulls=[(5, PUBLIC)], repos=[("new", 2)]), ("excited", [world.HELLO, "a *new* project just started!", "*1* *new* *update* shipped this week, total *1* this month"]))
+        self.assertEqual(does({"latest": ago(1), "name": "octocat"}, pulls=[(5, PUBLIC)]), ("joyful", [world.HELLO, "thanks for the *star*, octocat!", "*1* *new* *update* shipped this week, total *1* this month"]))
 
     def test_a_bug_fix_is_told_apart(self):
         for title, labels, bug in (("Fix the login", [], True), ("add a prefix", [], False), ("tidy up", ["bug"], True), ("debugging notes", [], False)):
             self.assertEqual(world.is_bug({"title": title, "labels": {"nodes": [{"name": name} for name in labels]}}), bug, title)
 
     def test_only_good_numbers(self):
-        self.assertEqual(does(commits=22, stars=1234)[1][1:], ["*22* commits this week", "*1,234* stars on GitHub so far"])
+        self.assertEqual(does(commits=22, stars=1234)[1][1:], ["*22* commits this week", "*1,234* stars so far"])
         self.assertEqual(does(commits=4, stars=9)[1][1:], [])
 
     def test_the_round(self):
@@ -79,7 +79,7 @@ class Reactions(unittest.TestCase):
                 self.assertAlmostEqual(part("news"), 40)
                 self.assertEqual(scene["night"], hour in (2, 23))
                 self.assertEqual([one["cue"] for one in scene["lines"]][-6:], ["music"] * 2 + ["news"] * 4)
-                self.assertEqual(says(scene, "stars"), ["*50* stars on GitHub so far"])
+                self.assertEqual(says(scene, "stars"), ["*50* stars so far"])
         self.assertEqual(says(react(paper=paper), "news"), ["Story 0", "Story 1", "Story 2", "Story 3"])
         self.assertEqual(says(react(), "news"), [])   # not turned on
 
@@ -98,6 +98,12 @@ class Reactions(unittest.TestCase):
         month = dict(found(commits=22), month={"totalCommitContributions": 90})
         self.assertEqual(list(world.facts(month, "Me", NOW)), ["*22* commits this week, total *90* this month"])
         self.assertEqual(says(react(commits=22, holidays={"02-10": "happy day!"})), ["happy day!", "*22* commits this week"])
+
+    def test_whose_numbers_they_are(self):
+        scene = world.react(found(commits=22, stars=50, pulls=[(1, PUBLIC)]), "Me", {}, {}, NOW, name="Girin Chutia")
+        self.assertEqual([one["label"] for one in scene["lines"]][:5], ["", *["Fresh from Girin's GitHub"] * 3, ""])
+        for name in ("", " ", "\u0905\u0926\u093f\u0924\u093f", "x" * 30):
+            self.assertEqual(world.fresh(name), "Fresh from GitHub")
 
     def test_songs(self):
         self.assertEqual(world.read_songs(" night: Stand by Me by Ben E. King \nquiet: Humming"), {"night": [("Stand by Me", "Ben E. King")], "quiet": [("Humming", "")]})
@@ -272,7 +278,7 @@ class Drawing(unittest.TestCase):
             self.assertEqual(shown.count(word), 1, word)
         self.assertIn("Iris is listening to Yellow. Blue. Iris is reading Breaking. Again", art)
 
-    OPENING = ["hi *there!*", "*1* *new* *update* shipped this week, total *1* this month", "*22* commits this week", "*50* stars on GitHub so far"]
+    OPENING = [world.HELLO, "*1* *new* *update* shipped this week, total *1* this month", "*22* commits this week", "*50* stars so far"]
 
     def play(self, move, day=1, night=False):
         lines = world.lines(move, self.OPENING, ["a", "b"], [[str(i), ""] for i in range(10)])

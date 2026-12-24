@@ -79,7 +79,7 @@ def speak(lines, theme):
         if len(fits) > 2:
             fits = [fits[0], fits[1][:-1] + [("...", False)]]
         step, hidden = size * 1.4, ' opacity="0"' if i else ""
-        bottom = 50 + (len(fits) - 1) * step if one["label"] else 58
+        bottom = 43 + (len(fits) - 1) * step if one["label"] else 58
         count, art = 0, ""
         for n, row in enumerate(fits):
             y = bottom - (len(fits) - 1 - n) * step
@@ -97,7 +97,7 @@ def speak(lines, theme):
         out += art if alone else '<g class="t%d" style="animation-delay:%.2fs">%s</g>' % (k, start, art)
         if one["label"] and (not i or lines[i - 1]["label"] != one["label"]):   # a label stays for as long as it's true
             last = next((n for n in range(i, len(lines)) if lines[n]["label"] != one["label"]), len(lines))
-            above += '<text class="i l%d" style="animation-delay:%.2fs" x="%s" y="31" font-size="11.5" text-anchor="end" fill="%s"%s>%s</text>' % (
+            above += '<text class="i l%d" style="animation-delay:%.2fs" x="%s" y="25" font-size="11.5" text-anchor="end" fill="%s"%s>%s</text>' % (
                 kind(spans, sum(other["lasts"] for other in lines[i:last])), start, RIGHT, t["quiet"], hidden, html.escape(one["label"]))
         start += one["lasts"]
     violet = "#7a4fc4" if light else "#bda6ff"
@@ -224,7 +224,7 @@ def main():
     args.add_argument("--readme", default="README.md", help="where the list of headlines goes, if it has a place for them")
     args.add_argument("--out", default="iris", help="the folder to save in")
     args.add_argument("--move", choices=iris.MOVES, help="try a move, without asking GitHub")
-    args.add_argument("--say", nargs="+", default=["hi, i'm *Iris.*"], help="what Iris says with --move. *Stars* mark words in color")
+    args.add_argument("--say", nargs="+", default=["hi, i'm *Iris!*"], help="what Iris says with --move. *Stars* mark words in color")
     args.add_argument("--water", action="store_true", help="with --move: it waters the plant")
     args.add_argument("--song", nargs="+", default=[], help='with --move: songs, like "*Yellow* by Coldplay"')
     args.add_argument("--headline", nargs="+", default=[], help="with --move: headlines for the newspaper")
@@ -247,7 +247,7 @@ def main():
 
     if args.move:
         waterings, seed = max(args.waterings, 1), me["name"] + args.move
-        scene = dict(move=args.move, lines=world.lines(args.move, args.say, args.song, [(one, "") for one in args.headline], args.water), night=args.night, bug=args.bug)
+        scene = dict(move=args.move, lines=world.lines(args.move, args.say, args.song, [(one, "") for one in args.headline], args.water, me["name"]), night=args.night, bug=args.bug)
     else:
         token = os.environ.get("GITHUB_TOKEN")
         if not token or not args.user:
@@ -275,7 +275,7 @@ def main():
             if listed != readme:
                 with open(args.readme, "w", encoding="utf-8", newline="") as f:
                     f.write(listed)
-        scene = world.react(found, args.user, stars, holidays, now, paper, songs)
+        scene = world.react(found, args.user, stars, holidays, now, paper, songs, me["name"])
         waterings, seed = plant["waterings"], "%s %s" % (args.user.lower(), now.date())
         save(memory, json.dumps(keep, indent=1) + "\n")
     if flower == "language":
