@@ -232,8 +232,8 @@ class Butterfly(unittest.TestCase):
             dice = random.Random(seed)
             for points, from_rest, to_rest, *_ in self.flights(("Ada Lovelace", "Bo", "Girin Chutia", "Alexandria Montgomery")[seed % 4], dice)[1]:
                 for _, x, y, _ in visitor.fly(points, 0, 6, from_rest, to_rest, dice)[0]:
-                    if 330 < x < 660:   # the lowest line ends at 82
-                        self.assertGreater(y, 86, (seed, x))
+                    if 480 < x < 800:   # the lowest line ends at 75
+                        self.assertGreater(y, 84, (seed, x))
 
 
 class Drawing(unittest.TestCase):

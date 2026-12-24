@@ -26,6 +26,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 W, H = 830, 300
 ROOM = 455   # how wide the big words can get before they reach the plant
 TURN = 7     # seconds each thing Iris says stays up
+RIGHT = 786  # where Iris's words end: as far from the edge as the name is from the other one
 LETTER = .57 # every letter of Iris's own font is this wide
 THEMES = {
     "light": dict(paper="#f4f0e8", text="#26211f", quiet="#7b736c"),
@@ -51,7 +52,7 @@ def rows(words, most, size):
     return lines
 
 
-def speak(said, labels, theme, right):
+def speak(said, labels, theme):
     """What Iris says, one thing after another, each word floating in on its own. *Stars* mark the words in color."""
     t, light = THEMES[theme], theme == "light"
     hot = iris.mix(iris.LIMBS, "#7a2410", .28) if light else iris.mix(iris.LIMBS, "#ffffff", .15)
@@ -59,7 +60,7 @@ def speak(said, labels, theme, right):
     label, spans = labels[0], set()
     total, lower, out = len(said) * TURN, 13 * (len(said) == 1), ""
     for i, words in enumerate(said):
-        size, start = 16.5, .5 + i * TURN
+        size, start = 14.5, .5 + i * TURN
         words = [(word.replace("*", ""), word.startswith("*")) for word in words.split()]
         lines = rows(words, 262, size)
         while len(lines) > 2 and size > 12.9:
@@ -68,7 +69,7 @@ def speak(said, labels, theme, right):
         if len(lines) > 2:
             lines = [lines[0], lines[1][:-1] + [("...", False)]]
         step = size * 1.4
-        bottom = 55 + lower + (len(lines) - 1) * step if label else 74
+        bottom = 50 + lower + (len(lines) - 1) * step if label else 58
         count, art = 0, ""
         for k, line in enumerate(lines):
             y = bottom - (len(lines) - 1 - k) * step
@@ -76,9 +77,9 @@ def speak(said, labels, theme, right):
             hidden = ' opacity="0"' if i else ""
             if not visitor.knows(text):   # another alphabet: the visitor's own font, a line at a time
                 art += '<text class="i wd" style="animation-delay:%.2fs" x="%s" y="%.1f" font-size="%.1f" text-anchor="end" fill="%s"%s>%s</text>' % (
-                    start + .1 + k * .2, right, y, size, ink, hidden, html.escape(text))
+                    start + .1 + k * .2, RIGHT, y, size, ink, hidden, html.escape(text))
                 continue
-            x = right - len(text) * LETTER * size
+            x = RIGHT - len(text) * LETTER * size
             for word, bright in line:
                 art += '<text class="i wd" style="animation-delay:%.2fs" x="%.1f" y="%.1f" font-size="%.1f" fill="%s"%s>%s</text>' % (
                     start + .1 + count * .085, x, y, size, hot if bright else ink, hidden, html.escape(word))
@@ -90,8 +91,8 @@ def speak(said, labels, theme, right):
         while i < len(said):   # a label stays for as long as it's true
             lasts = next((n for n in range(i, len(said)) if labels[n] != labels[i]), len(said)) - i
             style = "" if lasts == len(said) else ' l%d" style="animation-delay:%.1fs"%s' % (lasts, .5 + i * TURN, ' opacity="0"' if i else "")
-            above += '<text class="i %s x="%s" y="%d" font-size="12.5" text-anchor="end" fill="%s">%s</text>' % (
-                style.strip() or 'label"', right, 33 + lower, t["quiet"], html.escape(labels[i]))
+            above += '<text class="i %s x="%s" y="%d" font-size="11.5" text-anchor="end" fill="%s">%s</text>' % (
+                style.strip() or 'label"', RIGHT, 31 + lower, t["quiet"], html.escape(labels[i]))
             if style:
                 spans.add(lasts)
             i += lasts
@@ -157,10 +158,9 @@ def card(theme, me, scene, waterings=6, flower=None, seed=""):
     dice = random.Random(seed)
     waters = iris.MOVES[move].get("waters")
     act = iris.play(move, random.Random(seed + move))
-    right = {"news": 652, "music": 626, "night": 626, "excited": 602}.get(move, 640 if waters else 630)
     lower = 14 * (not me["role"]) + 14 * (not me["fields"])   # with less to say, the words sit a little lower
     name, letters = title(me["name"], 142 + lower, t["text"], dice)
-    words, talking = speak(said, labels, theme, right)
+    words, talking = speak(said, labels, theme)
     guest, shine, flying, sat, total = visitor.visit(room.perch(waterings, waters), letters, theme, dice)
     for i, x, _ in letters:
         if i in sat:
