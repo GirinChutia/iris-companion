@@ -270,7 +270,7 @@ def react(found, user, stars, holidays, now, paper=(), songs=None, step=0):
     if seen and seen[0][0] > stamp(now - NEWS):
         _, move, words, bug = seen[0]
         words = words or shipped(found, user, now)
-        return dict(move=move, say=[words, *(one for one in worth if one != words)], bug=bug)
+        return dict(move=move, say=["hi *there!*", words, *(one for one in worth if one != words)], bug=bug)
     dice = random.Random("%s %s song" % (user.lower(), now.date()))
     if now.hour < 5 or now.hour >= 22:
         return dict(move="night", **between("Iris is listening to", playlist(songs or {}, ["night"], dice), 1))

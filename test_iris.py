@@ -42,7 +42,7 @@ class Reactions(unittest.TestCase):
         self.assertEqual(does(), ("chill", ["hi, i'm *Iris.*"]))
 
     def test_your_news_stays_for_two_cards(self):
-        self.assertEqual(does(pulls=[(11, PUBLIC)]), ("confident", ["1 new *update* shipped this week, total 1 this month"]))
+        self.assertEqual(does(pulls=[(11, PUBLIC)]), ("confident", ["hi *there!*", "1 new *update* shipped this week, total 1 this month"]))
         self.assertEqual(does(pulls=[(13, PUBLIC)])[0], "chill")
 
     def test_private_deleted_and_profile_repositories_say_nothing(self):
@@ -51,8 +51,8 @@ class Reactions(unittest.TestCase):
         self.assertEqual(does(repos=[("ME", 5)])[0], "chill")
 
     def test_the_latest_news_wins(self):
-        self.assertEqual(does(pulls=[(5, PUBLIC)], repos=[("new", 2)]), ("excited", ["a *new* project just started!", "1 new *update* shipped this week, total 1 this month"]))
-        self.assertEqual(does({"latest": ago(1), "name": "octocat"}, pulls=[(5, PUBLIC)]), ("joyful", ["thanks for the *star*, octocat!", "1 new *update* shipped this week, total 1 this month"]))
+        self.assertEqual(does(pulls=[(5, PUBLIC)], repos=[("new", 2)]), ("excited", ["hi *there!*", "a *new* project just started!", "1 new *update* shipped this week, total 1 this month"]))
+        self.assertEqual(does({"latest": ago(1), "name": "octocat"}, pulls=[(5, PUBLIC)]), ("joyful", ["hi *there!*", "thanks for the *star*, octocat!", "1 new *update* shipped this week, total 1 this month"]))
 
     def test_a_bug_fix_is_told_apart(self):
         for title, labels, bug in (("Fix the login", [], True), ("add a prefix", [], False), ("tidy up", ["bug"], True), ("debugging notes", [], False)):
@@ -74,7 +74,7 @@ class Reactions(unittest.TestCase):
             self.assertEqual(at(hour, commits=22)["say"], ["*Yellow*", both[0]])
             self.assertEqual(at(hour, commits=4)["say"], ["*Yellow*"])
         self.assertEqual(at(14, commits=22, stars=50)["say"][1:], both)
-        self.assertEqual(react(commits=22, stars=50, pulls=[(5, PUBLIC)])["say"][1:], both)
+        self.assertEqual(react(commits=22, stars=50, pulls=[(5, PUBLIC)])["say"][2:], both)
 
     def test_a_day(self):
         paper, songs = [["A headline", "https://a.b"]], world.read_songs("quiet: Tanha Dil by Shaan\nnight: O Sanam by Lucky Ali\nbug: Fix You by Coldplay")
@@ -202,13 +202,13 @@ class Plant(unittest.TestCase):
 class Butterfly(unittest.TestCase):
     def flights(self, name, dice):
         letters = visitor.seats(name, 44, 142, 50, dice)
-        return letters, visitor.routes(room.perch(dice.randrange(1, 11)), (628, 22.5), letters)
+        return letters, visitor.routes(room.perch(dice.randrange(1, 11)), letters)
 
     def test_it_never_flies_backwards(self):
         for seed in range(60):
             dice = random.Random(seed)
-            for points, from_rest, to_rest, low, *_ in self.flights(("Ada Lovelace", "Bo", "Girin", "Alexandria M")[seed % 4], dice)[1]:
-                spots, way = visitor.fly(points, 0, 6, from_rest, to_rest, low, dice)
+            for points, from_rest, to_rest, *_ in self.flights(("Ada Lovelace", "Bo", "Girin", "Alexandria M")[seed % 4], dice)[1]:
+                spots, way = visitor.fly(points, 0, 6, from_rest, to_rest, dice)
                 for a, b in zip(spots, spots[1:]):
                     self.assertGreaterEqual((b[1] - a[1]) * way, -1e-6)
                 for a, (_, _, _, lean), b in zip(spots, spots[2:], spots[4:]):   # the nose points where it goes
@@ -225,7 +225,15 @@ class Butterfly(unittest.TestCase):
     def test_every_name_has_a_way(self):
         for name in ("", "V", "Bo", "\u0905\u0926\u093f\u0924\u093f", "x" * 80):
             letters, flights = card.title(name, 142, "#000000", random.Random(1))[1], None
-            self.assertGreaterEqual(len(visitor.routes((528, 171), (628, 22), letters)), 4)
+            self.assertGreaterEqual(len(visitor.routes((528, 171), letters)), 2)
+
+    def test_it_stays_away_from_what_iris_says(self):
+        for seed in range(80):
+            dice = random.Random(seed)
+            for points, from_rest, to_rest, *_ in self.flights(("Ada Lovelace", "Bo", "Girin Chutia", "Alexandria Montgomery")[seed % 4], dice)[1]:
+                for _, x, y, _ in visitor.fly(points, 0, 6, from_rest, to_rest, dice)[0]:
+                    if 330 < x < 660:   # the lowest line ends at 82
+                        self.assertGreater(y, 86, (seed, x))
 
 
 class Drawing(unittest.TestCase):
@@ -267,6 +275,12 @@ class Drawing(unittest.TestCase):
                     for start, end in zip(keys[0][1:], keys[-1][1:]):
                         self.assertAlmostEqual((end - start) % whole % whole, 0, 6)
             self.assertGreater(len(orders), 3, move)
+
+    def test_every_card_starts_with_a_wave(self):
+        for move in iris.MOVES:
+            act = iris.play(move, random.Random(1))
+            high = [min(y for t, _, y, _ in act[hand] if t < 4) - act[hand][0][2] for hand in ("left", "right")]
+            self.assertLess(min(high), -50, move)
 
     def test_iris_walks_as_far_as_the_plant_and_comes_home(self):
         for move in iris.MOVES.values():

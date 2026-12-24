@@ -1,7 +1,7 @@
 """The butterfly that visits the card.
 
-It sits on the flower, lands on the letters of the name, hops from one to another, rests on
-Iris's words, and leaves and comes back from another side. The letters are picked at random,
+It sits on the flower, lands on the letters of the name, hops from one to another,
+and leaves and comes back from another side. The letters are picked at random,
 so everyone's butterfly takes its own way, and a new one every day. It comes back in another
 color, but never changes color while it is here.
 
@@ -70,39 +70,40 @@ def seats(name, x, base, size, dice):
     return [(i, middle(i), base - LETTERS[name[i]][1] * size / 1000 - .6) for i in picked]
 
 
-def routes(flower, words, letters):
-    """Every flight as (points, starts at rest, ends at rest, keeps below the top edge, the wait before it, and where it lands)."""
-    f, p = flower, words
+def routes(flower, letters):
+    """Every flight as (points, starts at rest, ends at rest, the wait before it, and where it lands).
+
+    None of them go near Iris's words: those change all the time, so there is nothing to sit on.
+    """
+    f = flower
 
     def hop(a, b):
-        up = min(24, .17 * abs(b[0] - a[0]))
+        up = min(16, .17 * abs(b[0] - a[0]))
         return [a, (a[0] * .78 + b[0] * .22, a[1] - up * .75), ((a[0] + b[0]) / 2, min(a[1], b[1]) - up), (a[0] * .22 + b[0] * .78, b[1] - up * .7), b]
 
-    to_words = [(872, 82), (812, 60), (752, 42), (696, 26), (p[0] + 34, p[1] - 9), p], 0, 1, 1, 2.2, "words"
-    off_words = [p, (p[0] - 40, p[1] - 6), (p[0] - 110, 15), (p[0] - 200, 17), (376, 24), (286, 44), (196, 60), (96, 66), (-40, 60)], 1, 0, 1, 4, None
-    to_flower = [(-40, 268), (60, 254), (170, 258), (280, 246), (370, max(214, f[1] + 24)), (436, f[1] + 9), (484, f[1] - 11), f], 0, 1, 0, 2.2, None
-    off_flower = [f, (f[0] - 38, f[1] - 17), (f[0] - 82, f[1] - 15), (398, max(176, f[1] - 2)), (340, max(212, f[1] + 12)), (262, 240), (170, 250), (70, 238), (-40, 232)], 1, 0, 0, 4.4, None
+    to_flower = [(-40, 268), (60, 254), (170, 258), (280, 246), (370, max(214, f[1] + 24)), (436, f[1] + 9), (484, f[1] - 11), f], 0, 1, 5, None
+    off_flower = [f, (f[0] - 38, f[1] - 17), (f[0] - 82, f[1] - 15), (398, max(176, f[1] - 2)), (340, max(212, f[1] + 12)), (262, 240), (170, 250), (70, 238), (-40, 232)], 1, 0, 6, None
     if not letters:
-        return [(off_flower[0], 1, 0, 0, 2, None), to_words, off_words, to_flower]
+        return [off_flower, to_flower]
     n1, n2, n3, n4 = [seat[1:] for seat in letters]
     left = n2[0] + 40
-    flights = [([f, (f[0] - 42, f[1] - 25), (f[0] - 94, f[1] - 53), (max(378, n1[0] + 96), n1[1] - 24), (n1[0] + 52, n1[1] - 22), (n1[0] + 22, n1[1] - 10), n1], 1, 1, 0, 2, letters[0][0])]
+    flights = [([f, (f[0] - 42, f[1] - 25), (f[0] - 94, f[1] - 53), (max(378, n1[0] + 96), n1[1] - 10), (n1[0] + 52, n1[1] - 14), (n1[0] + 22, n1[1] - 9), n1], 1, 1, 2, letters[0][0])]
     if n1 != n2:
-        flights.append((hop(n1, n2), 1, 1, 0, 3.4, letters[1][0]))
-    flights += [([n2, (n2[0] - left * .18, n2[1] - 14), (n2[0] - left * .42, n2[1] - 27), (n2[0] - left * .72, n2[1] - 36), (-40, n2[1] - 42)], 1, 0, 0, 3.4, None),
-                to_words, off_words, to_flower, off_flower,
-                ([(-40, 72), (n3[0] * .12 - 20, 68), (n3[0] * .45 - 8, n3[1] - 34), (n3[0] - 30, n3[1] - 17), n3], 0, 1, 0, 2.2, letters[2][0])]
+        flights.append((hop(n1, n2), 1, 1, 4, letters[1][0]))
+    flights += [([n2, (n2[0] - left * .18, n2[1] - 14), (n2[0] - left * .42, n2[1] - 27), (n2[0] - left * .72, n2[1] - 36), (-40, n2[1] - 42)], 1, 0, 4, None),
+                to_flower, off_flower,
+                ([(-40, 72), (n3[0] * .12 - 20, 68), (n3[0] * .45 - 8, n3[1] - 34), (n3[0] - 30, n3[1] - 17), n3], 0, 1, 3, letters[2][0])]
     if n3 != n4:
-        flights.append((hop(n3, n4), 1, 1, 0, 3.2, letters[3][0]))
-    return flights + [([n4, (n4[0] + 34, n4[1] - 13), (n4[0] * .55 + 198, 95), (486, 96), (590, 93), (690, 84), (780, 68), (872, 48)], 1, 0, 0, 3.4, None),
-                      ([(872, 62), (800, 70), (730, 78), (676, 90), (628, 106), (f[0] + 60, f[1] - 45), (f[0] + 26, f[1] - 21), f], 0, 1, 0, 2.2, None)]
+        flights.append((hop(n3, n4), 1, 1, 4, letters[3][0]))
+    return flights + [([n4, (n4[0] + 34, n4[1] - 9), (n4[0] * .55 + 198, 102), (486, 105), (590, 102), (690, 90), (780, 70), (872, 48)], 1, 0, 4, None),
+                      ([(872, 62), (800, 70), (730, 80), (676, 95), (628, 110), (f[0] + 60, f[1] - 45), (f[0] + 26, f[1] - 21), f], 0, 1, 3, None)]
 
 
 def ease(u):
     return u * u * (3 - 2 * u) if u < 1 else 1
 
 
-def fly(points, start, end, from_rest, to_rest, low, dice):
+def fly(points, start, end, from_rest, to_rest, dice):
     """[(second, x, y, lean)] and which way it faces. It only ever moves forward."""
     path = []
     for i in range(len(points) - 1):   # a smooth line through the points
@@ -142,7 +143,7 @@ def fly(points, start, end, from_rest, to_rest, low, dice):
         t = k * tick
         x, y = after(along[-1] * done[k] / done[-1])
         y += (ease(t / 2.2) if from_rest else 1) * (ease((end - start - t) / 2.8) if to_rest else 1) * (3.6 * sin(2 * pi * t / 3.3 + phase[1]) + 1.1 * sin(2 * pi * t / 1.7 + phase[2]))
-        out.append([start + t, x, max(y, 12) if low else y])
+        out.append([start + t, x, y])
     if from_rest:
         out[0][1:] = points[0]
     if to_rest:
@@ -168,13 +169,13 @@ def butterfly(near, far, dark):
             '<g transform="skewX(-16)"><g class="%s">%s</g></g></g>' % (far, wing("rgba(60,20,10,.2)"), body, body, body, near, wing("url(#wing)", dots)))
 
 
-def visit(flower, words, letters, theme, dice):
-    """The butterfly, the light it throws on a dark card, its CSS, and when it sits on each letter or on the words: {what: [(from, to)]}."""
+def visit(flower, letters, theme, dice):
+    """The butterfly, the light it throws on a dark card, its CSS, and when it sits on each letter: {what: [(from, to)]}."""
     dark, t, flights = theme == "dark", 0, []
-    for points, from_rest, to_rest, low, wait, seat in routes(flower, words, letters):
+    for points, from_rest, to_rest, wait, seat in routes(flower, letters):
         t += wait
         end = t + sum(hypot(b[0] - a[0], b[1] - a[1]) for a, b in zip(points, points[1:])) / SPEED + .75 * from_rest + 1.1 * to_rest
-        flights.append((*fly(points, t, end, from_rest, to_rest, low, dice), t, end, from_rest, to_rest, seat))
+        flights.append((*fly(points, t, end, from_rest, to_rest, dice), t, end, from_rest, to_rest, seat))
         t = end
     total = t + 2.4
 
