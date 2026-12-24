@@ -163,7 +163,7 @@ Each line is a moment and a song, like `night: O Sanam by Lucky Ali`.
 | `star` | For a day after someone starred your work |
 | `night` | From 10 at night to 5 in the morning |
 
-Iris plays up to three songs in turn: the ones for the moment first, and then your `quiet` ones. Without any that fit, it plays its own. A card can't play sound, so visitors only see the title.
+Every new card has three other songs, and one only comes back after all the others in its list had their turn. The more songs you add, the longer that takes. Iris has 78 of its own, Indian and English pop. Your list takes their place. A card can't play sound, so visitors only see the title.
 
 ### Holidays
 

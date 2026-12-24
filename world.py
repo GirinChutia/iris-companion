@@ -164,15 +164,83 @@ def headlines(before, skip=(), read=fetch):
 MOMENTS = "quiet", "night", "weekend", "bug", "star"
 SONGS = """
 quiet: Choo Lo by The Local Train
+quiet: Khudi by The Local Train
+quiet: Dil Mere by The Local Train
+quiet: Yeh Zindagi Hai by The Local Train
+quiet: Vaaqif by The Local Train
+quiet: Bandey by The Local Train
 quiet: Tanha Dil by Shaan
+quiet: Bhool Ja by Shaan
+quiet: Jab Se Tere Naina by Shaan
+quiet: Behti Hawa Sa Tha Woh by Shaan
+quiet: Ek Pal Ka Jeena by Lucky Ali
+quiet: Na Tum Jaano Na Hum by Lucky Ali
+quiet: Safarnama by Lucky Ali
+quiet: Gori Teri Aankhen Kahe by Lucky Ali
+quiet: Kitni Haseen Zindagi by Lucky Ali
+quiet: Yaaron by KK
+quiet: Pal by KK
+quiet: Dooba Dooba by Silk Route
+quiet: Maeri by Euphoria
+quiet: Tum Se Hi by Mohit Chauhan
+quiet: Kasoor by Prateek Kuhad
+quiet: Baarishein by Anuv Jain
+quiet: Husn by Anuv Jain
+quiet: Firefly by When Chai Met Toast
 quiet: Yellow by Coldplay
+quiet: Paradise by Coldplay
+quiet: Clocks by Coldplay
+quiet: The Scientist by Coldplay
+quiet: Adventure of a Lifetime by Coldplay
+quiet: Something Just Like This by The Chainsmokers & Coldplay
+quiet: Good Life by OneRepublic
+quiet: I Ain't Worried by OneRepublic
+quiet: Sunday Morning by Maroon 5
+quiet: Memories by Maroon 5
+quiet: Count on Me by Bruno Mars
+quiet: Just the Way You Are by Bruno Mars
+quiet: Love Story by Taylor Swift
+quiet: I'm Yours by Jason Mraz
+quiet: Hey, Soul Sister by Train
+quiet: As It Was by Harry Styles
+quiet: Blinding Lights by The Weeknd
+quiet: Sunflower by Post Malone & Swae Lee
+quiet: Perfect by Ed Sheeran
 night: O Sanam by Lucky Ali
+night: Aa Bhi Ja by Lucky Ali
+night: Dekha Hai Aise Bhi by Lucky Ali
+night: Mizaaj by The Local Train
+night: Tu Hi Meri Shab Hai by KK
+night: Kun Faya Kun by A. R. Rahman
+night: Tum Jab Paas by Prateek Kuhad
+night: cold/mess by Prateek Kuhad
+night: Alag Aasmaan by Anuv Jain
 night: Fireflies by Owl City
+night: Sparks by Coldplay
+night: Ocean Eyes by Billie Eilish
+night: Gravity by John Mayer
+night: Night Changes by One Direction
 weekend: Aaoge Tum Kabhi by The Local Train
+weekend: Chand Sifarish by Shaan & Kailash Kher
+weekend: Bum Bum Bole by Shaan
+weekend: Dhoom Pichuck Dhoom by Euphoria
 weekend: Viva La Vida by Coldplay
+weekend: Hymn for the Weekend by Coldplay
+weekend: Sugar by Maroon 5
+weekend: Happy by Pharrell Williams
+weekend: Good Time by Owl City & Carly Rae Jepsen
+weekend: The Lazy Song by Bruno Mars
+weekend: Levitating by Dua Lipa
+weekend: Shake It Off by Taylor Swift
+weekend: Can't Stop the Feeling! by Justin Timberlake
 bug: Fix You by Coldplay
+bug: Believer by Imagine Dragons
+bug: On Top of the World by Imagine Dragons
+bug: Best Day of My Life by American Authors
 star: A Sky Full of Stars by Coldplay
 star: Counting Stars by OneRepublic
+star: Rewrite the Stars by Zac Efron & Zendaya
+star: Firework by Katy Perry
 """
 
 
@@ -187,15 +255,26 @@ def read_songs(text):
     return songs
 
 
-def playlist(songs, moments, dice, most=3):
-    """A few different songs, the ones for the moment first. Stars mark the words in color."""
+def playlist(songs, moments, user, now, most=3):
+    """A few different songs, one for each thing worth a song and then the usual ones. Stars mark the words in color.
+
+    Every list is played in an order of its own, on from where the last card stopped. So a song only comes back when
+    the others have had their turn.
+    """
+    if not any(songs.values()):
+        return playlist(read_songs(SONGS), moments, user, now, most)
+    evening = now - dt.timedelta(hours=5)   # a night belongs to the day before it
+    card = evening.toordinal() * 2 + (now.hour < 5) if "night" in moments else now.toordinal() * 3 + max(0, now.hour - 5) // 6
+
     found = []
     for moment in (*moments, "quiet"):
-        some = songs.get(moment, [])
-        found += [one for one in dice.sample(some, len(some)) if one not in found]
-    if not found:
-        return playlist(read_songs(SONGS), moments, dice, most)
-    return [" ".join("*%s*" % word for word in title.replace("*", "").split()) + (" by " + artist.replace("*", "") if artist else "") for title, artist in found[:most]]
+        order, room = list(dict.fromkeys(songs.get(moment, []))), most - len(found)
+        random.Random("%s %s" % (user.lower(), moment)).shuffle(order)
+        many = min(len(order), room if moment in ("night", "quiet") else min(room, 1))
+        start = card * (most if moment in ("night", "quiet") else 1)
+        turn = [order[(start + i) % len(order)] for i in range(len(order))]
+        found += [one for one in turn if one not in found][:many]
+    return [" ".join("*%s*" % word for word in title.replace("*", "").split()) + (" by " + artist.replace("*", "") if artist else "") for title, artist in found]
 
 # ---------------------------------------------------------------- what to say
 
@@ -285,5 +364,5 @@ def react(found, user, stars, holidays, now, paper=(), songs=None, step=0):
     lately = [one for one in seen if one[0] > stamp(now - SAME_DAY)]
     moments = ["night"] if night else [moment for moment, fits in (
         ("bug", any(one[3] for one in lately)), ("star", any(one[1] == "joyful" for one in lately)), ("weekend", now.weekday() > 4)) if fits]
-    tunes = playlist(songs or {}, moments, random.Random("%s %s %s" % (user.lower(), now.date(), now.hour // 6)))
+    tunes = playlist(songs or {}, moments, user, now)
     return dict(move=move, lines=lines(move, said, [THIRSTY, GROWN[step - 1]] if step else [], tunes, paper), night=night, bug=bug)

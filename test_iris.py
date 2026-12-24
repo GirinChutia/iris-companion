@@ -104,11 +104,23 @@ class Reactions(unittest.TestCase):
     def test_songs(self):
         self.assertEqual(world.read_songs(" night: Stand by Me by Ben E. King \nquiet: Humming"), {"night": [("Stand by Me", "Ben E. King")], "quiet": [("Humming", "")]})
         self.assertRaises(SystemExit, world.read_songs, "dinner: Yellow by Coldplay")
-        for moment in world.MOMENTS:
-            songs = world.playlist({}, [moment], random.Random(1))
-            self.assertEqual([len(songs), len(set(songs))], [3, 3])
-        self.assertEqual(world.playlist({"quiet": [("Mine", "Me")]}, ["star"], random.Random(1)), ["*Mine* by Me"])
-        self.assertEqual(world.playlist({"quiet": [("Mine", "Me")], "star": [("Shine", "")]}, ["star"], random.Random(1)), ["*Shine*", "*Mine* by Me"])
+        mine = lambda text, *moments: world.playlist(world.read_songs(text), moments, "me", NOW)
+        self.assertEqual(mine("quiet: Mine by Me", "star"), ["*Mine* by Me"])
+        self.assertEqual(mine("quiet: Mine by Me\nstar: Shine", "star"), ["*Shine*", "*Mine* by Me"])
+
+    def test_a_song_only_comes_back_after_the_others(self):
+        songs = world.read_songs(world.SONGS)
+        self.assertEqual(len({one for each in songs.values() for one in each}), sum(map(len, songs.values())))   # none is there twice
+        self.assertTrue(all(artist and card.visitor.knows(title + artist) for each in songs.values() for title, artist in each))
+        for hours, moments, cards in ((6, 12, 18), (), len(songs["quiet"]) // 3), ((22, 26), ("night",), len(songs["night"]) // 3):
+            for user in ("me", "GirinChutia"):
+                played = [world.playlist({}, moments, user, NOW.replace(hour=0) + dt.timedelta(days=day, hours=hour)) for day in range(20) for hour in hours]
+                self.assertEqual({len(set(one)) for one in played}, {3})
+                for first in range(len(played) - cards):
+                    some = [song for one in played[first:first + cards] for song in one]
+                    self.assertEqual(len(some), len(set(some)))
+        weekend = [world.playlist({}, ["weekend"], "me", NOW + dt.timedelta(hours=6 * n))[0] for n in (0, 1)]
+        self.assertNotEqual(*weekend)
 
     def test_holidays(self):
         days = world.read_holidays("  01-14 happy pongal!\n\n2027-10-29 happy diwali!\n")
