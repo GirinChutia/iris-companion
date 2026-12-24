@@ -87,7 +87,7 @@ def speak(lines, theme):
             x = RIGHT - len(text) * LETTER * size
             for word, bright in row:
                 art += '<text class="i w%d" style="animation-delay:%.2fs" x="%.1f" y="%.1f" font-size="%.1f" fill="%s"%s>%s</text>' % (
-                    k, start + .1 + count * .085, x, y, size, hot if bright else ink, hidden, html.escape(word))
+                    k, start + .1 + count * .12, x, y, size, hot if bright else ink, hidden, html.escape(word))
                 x += (len(word) + 1) * LETTER * size
                 count += 1
         out += art if alone else '<g class="t%d" style="animation-delay:%.2fs">%s</g>' % (k, start, art)
@@ -107,12 +107,12 @@ def speak(lines, theme):
     leave = "animation-timing-function:cubic-bezier(.4,0,.8,.6)"
     for k, lasts in enumerate(times):
         css += "\n.w%d{animation:w%d %ss infinite backwards}@keyframes w%d{0%%,%s,100%%{%s}%s,%s{opacity:1;transform:none}}" % (
-            k, k, iris.num(total), k, at(lasts + .02), arrive, at(1.2), at(lasts))
+            k, k, iris.num(total), k, at(lasts + .02), arrive, at(1.4), at(lasts))
         css += "\n.t%d{animation:t%d %ss infinite}@keyframes t%d{0%%,%s{opacity:1;transform:none;%s}%s{opacity:0;transform:translateY(-6px)}99.99%%{opacity:0;transform:none}100%%{opacity:0}}" % (
-            k, k, iris.num(total), k, at(lasts - .6), leave, at(lasts))
+            k, k, iris.num(total), k, at(lasts - 1), leave, at(lasts - .3))
     for k, lasts in enumerate(spans):
         css += "\n.l%d{animation:l%d %ss infinite}@keyframes l%d{0%%{%s}%s,%s{opacity:1;transform:none;%s}%s{opacity:0;transform:translateY(-6px)}100%%{opacity:0;transform:none}}" % (
-            k, k, iris.num(total), k, arrive, at(1), at(lasts - .6), leave, at(min(lasts, total - .01)))
+            k, k, iris.num(total), k, arrive, at(1), at(lasts - 1), leave, at(lasts - .3))
     return "<g>%s%s</g>" % (above, out), css
 
 

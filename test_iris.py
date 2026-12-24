@@ -73,11 +73,11 @@ class Reactions(unittest.TestCase):
             for more in ({}, dict(pulls=[(1, PUBLIC)]), dict(repos=[("new", 1)]), dict(holidays={"02-10": "happy day!"})):
                 scene = react(now=NOW.replace(hour=hour), paper=paper, commits=22, stars=50, **more)
                 part = lambda *cues: sum(one["lasts"] for one in scene["lines"] if one["cue"] in cues)
-                self.assertLessEqual(part(None, "main", "stars"), 25)
-                self.assertAlmostEqual(part("music"), 30)
-                self.assertAlmostEqual(part("news"), 30)
+                self.assertLessEqual(part(None, "main", "stars"), 32)
+                self.assertAlmostEqual(part("music"), 40)
+                self.assertAlmostEqual(part("news"), 40)
                 self.assertEqual(scene["night"], hour in (2, 23))
-                self.assertEqual([one["cue"] for one in scene["lines"]][-7:], ["music"] * 3 + ["news"] * 4)
+                self.assertEqual([one["cue"] for one in scene["lines"]][-6:], ["music"] * 2 + ["news"] * 4)
                 self.assertEqual(says(scene, "stars"), ["50 stars on GitHub so far"])
         self.assertEqual(says(react(paper=paper), "news"), ["Story 0", "Story 1", "Story 2", "Story 3"])
         self.assertEqual(says(react(), "news"), [])   # not turned on
@@ -112,10 +112,10 @@ class Reactions(unittest.TestCase):
         songs = world.read_songs(world.SONGS)
         self.assertEqual(len({one for each in songs.values() for one in each}), sum(map(len, songs.values())))   # none is there twice
         self.assertTrue(all(artist and card.visitor.knows(title + artist) for each in songs.values() for title, artist in each))
-        for hours, moments, cards in ((6, 12, 18), (), len(songs["quiet"]) // 3), ((22, 26), ("night",), len(songs["night"]) // 3):
+        for hours, moments, cards in ((6, 12, 18), (), len(songs["quiet"]) // 2), ((22, 26), ("night",), len(songs["night"]) // 2):
             for user in ("me", "GirinChutia"):
                 played = [world.playlist({}, moments, user, NOW.replace(hour=0) + dt.timedelta(days=day, hours=hour)) for day in range(20) for hour in hours]
-                self.assertEqual({len(set(one)) for one in played}, {3})
+                self.assertEqual({len(set(one)) for one in played}, {2})
                 for first in range(len(played) - cards):
                     some = [song for one in played[first:first + cards] for song in one]
                     self.assertEqual(len(some), len(set(some)))
@@ -277,21 +277,21 @@ class Drawing(unittest.TestCase):
     OPENING = ["hi *there!*", "1 new *update* shipped this week, total 1 this month", "22 commits this week", "50 stars on GitHub so far"]
 
     def play(self, move, day=1, night=False):
-        lines = world.lines(move, self.OPENING, [world.THIRSTY, world.GROWN[1]], ["a", "b", "c"], [[str(i), ""] for i in range(10)])
+        lines = world.lines(move, self.OPENING, [world.THIRSTY, world.GROWN[1]], ["a", "b"], [[str(i), ""] for i in range(10)])
         return iris.play(move, random.Random(day), lines, night)
 
     def test_the_moves_follow_the_words(self):
         for move in iris.MOVES:
             for night in (False, True):
                 act = self.play(move, 1, night)
-                self.assertEqual(act["seconds"], 25 + 14 + 30 + 30)
+                self.assertEqual(act["seconds"], 32 + 16 + 40 + 40)
                 self.assertEqual([len(act["open"]), act["open"][0][0]], [1, 0])   # it says hi once, and first
-                self.assertAlmostEqual(act["pops"][iris.STAR][-1][0], 18.75, delta=1)
-                self.assertAlmostEqual(act["water"], 25, delta=.1)
+                self.assertAlmostEqual(act["pops"][iris.STAR][-1][0], 24, delta=1)
+                self.assertAlmostEqual(act["water"], 32, delta=.1)
                 self.assertEqual([min(x for _, x in act["across"]), act["across"][-1][1]], [-66, 0])
-                self.assertEqual([act["songs"], act["papers"], len(act["headlines"])], [[(39, 69)], [(69, 99)], 4])
+                self.assertEqual([act["songs"], act["papers"], len(act["headlines"])], [[(48, 88)], [(88, 128)], 4])
                 if move == "confident":
-                    self.assertAlmostEqual(act["pops"][iris.CHECK][0][0], 6.25, delta=1)
+                    self.assertAlmostEqual(act["pops"][iris.CHECK][0][0], 8, delta=1)
 
     def test_it_never_jumps_and_changes_every_day(self):
         for move in iris.MOVES:

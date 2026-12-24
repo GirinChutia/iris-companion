@@ -56,14 +56,14 @@ Your own moments come first, and stay for about 12 hours. A holiday stays all da
 | You made a new repository | hops, then jumps and spins as plus signs pop up | "a new project just started!" |
 | Someone starred your work | dances as little stars pop up | "thanks for the star, octocat!" |
 
-Then it goes on, in rounds of about a minute and a half:
+Then it goes on, in rounds of about two minutes:
 
 | Iris | For about |
 | :-- | :-- |
-| says hi, tells about your updates, your commits and your stars, and claps for the stars | 25 seconds |
-| waters its plant | 14 seconds |
-| puts on its headphones and listens to three songs that fit the day | 30 seconds |
-| reads four headlines in the newspaper, if you turned on the news | 30 seconds |
+| says hi, tells about your updates, your commits and your stars, and claps for the stars | 32 seconds |
+| waters its plant | 16 seconds |
+| puts on its headphones and listens to two songs that fit the day | 40 seconds |
+| reads four headlines in the newspaper, if you turned on the news | 40 seconds |
 
 In between it looks around, stretches or sways, in a new order every day. Late at night, from 10 to 5, it listens to something quiet with its eyes closed. An update is a pull request that you merged.
 
@@ -163,7 +163,7 @@ Each line is a moment and a song, like `night: O Sanam by Lucky Ali`.
 | `star` | For a day after someone starred your work |
 | `night` | From 10 at night to 5 in the morning |
 
-Every new card has three other songs, and one only comes back after all the others in its list had their turn. The more songs you add, the longer that takes. Iris has 78 of its own, Indian and English pop. Your list takes their place. A card can't play sound, so visitors only see the title.
+Every new card has two other songs, and one only comes back after all the others in its list had their turn. The more songs you add, the longer that takes. Iris has 78 of its own, Indian and English pop. Your list takes their place. A card can't play sound, so visitors only see the title.
 
 ### Holidays
 

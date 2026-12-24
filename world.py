@@ -255,7 +255,7 @@ def read_songs(text):
     return songs
 
 
-def playlist(songs, moments, user, now, most=3):
+def playlist(songs, moments, user, now, most=2):
     """A few different songs, one for each thing worth a song and then the usual ones. Stars mark the words in color.
 
     Every list is played in an order of its own, on from where the last card stopped. So a song only comes back when
@@ -314,7 +314,7 @@ def shipped(found, user, now):
 
 
 THIRSTY = "time to water my *plant!*"
-OPENING, WATERING, MUSIC, READING, EACH, STORIES = 25, 14, 30, 30, 7, 4   # seconds for each part of the round, the most for one line, and how many headlines
+OPENING, WATERING, MUSIC, READING, EACH, STORIES = 32, 16, 40, 40, 8, 4   # seconds for each part of the round, the most for one line, and how many headlines
 
 
 def cues(move, said):

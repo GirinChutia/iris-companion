@@ -288,7 +288,7 @@ def play(name, dice, lines, night=False):
             if round((now - start) / bar) % 2 == 0:   # notes come up now and then
                 pop(NOTE, now, 4)
             now = do(slower(STEPS_TO[step], 1.75, .5) if night else STEPS_TO[step], now)
-        if end - now > 1:
+        if end - now > 2:
             now = do(slower(SHORT, (end - now) / 3, .5 if night else 1), now)
         do(TAKE_OFF, end)
 
