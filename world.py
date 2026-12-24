@@ -1,24 +1,30 @@
-"""What Iris notices: your holidays, merged pull requests, new projects and stars.
+"""What Iris notices, and what it does about it: your holidays and your own news come first, and then its day.
+
+Its day: the newspaper in the morning, the plant in the afternoon, a song in the evening, and a quiet one at night.
 
 Visitors haven't seen the news, so whatever Iris says has to make sense on its own.
 Only public activity counts.
 """
 import datetime as dt
 import json
+import random
 import re
 import sys
+import unicodedata
 import urllib.request
 
-NEWS = dt.timedelta(days=3)     # how long something stays news
+NEWS = dt.timedelta(hours=12)   # how long your own news stays on the card: two cards
+SAME_DAY = dt.timedelta(days=1) # how long it still picks the song
+FEED = dt.timedelta(days=3)     # how far back to look for who gave a star
 LONGEST_NAME = 20               # longer ones would crowd the bubble
 GOOD_WEEK, GOOD_STARS = 5, 10   # Iris only mentions a number from here up, so a quiet week is never pointed out
 
 QUERY = """query($u:String!,$week:DateTime!){user(login:$u){
   name
-  contributionsCollection(from:$week){totalCommitContributions}
-  pullRequests(states:MERGED,first:20,orderBy:{field:UPDATED_AT,direction:DESC}){nodes{mergedAt baseRepository{name isPrivate owner{login}}}}
+  contributionsCollection(from:$week){totalCommitContributions commitContributionsByRepository(maxRepositories:100){contributions(first:10){nodes{occurredAt commitCount}}}}
+  pullRequests(states:MERGED,first:20,orderBy:{field:UPDATED_AT,direction:DESC}){nodes{mergedAt title labels(first:10){nodes{name}} baseRepository{name isPrivate owner{login}}}}
   newest:repositories(first:5,ownerAffiliations:OWNER,isFork:false,privacy:PUBLIC,orderBy:{field:CREATED_AT,direction:DESC}){nodes{name createdAt}}
-  starred:repositories(first:100,ownerAffiliations:OWNER,isFork:false,privacy:PUBLIC,orderBy:{field:STARGAZERS,direction:DESC}){nodes{name stargazerCount}}}}"""
+  starred:repositories(first:100,ownerAffiliations:OWNER,isFork:false,privacy:PUBLIC,orderBy:{field:STARGAZERS,direction:DESC}){nodes{name stargazerCount primaryLanguage{color}}}}}"""
 
 
 def stamp(moment):
@@ -92,31 +98,133 @@ def count_stars(found, user, before, now, token=None, feed=activity):
     stars = {"counts": dict(sorted(counts.items()))}
     if rose:
         stars.update(latest=stamp(now), repos=rose)
-    elif before.get("latest", "") > stamp(now - NEWS) and not fell:   # a star taken back ends the thank you
+    elif before.get("latest", "") > stamp(now - SAME_DAY) and not fell:   # a star taken back ends the thank you
         stars.update({key: before[key] for key in ("latest", "repos", "name") if key in before})
     if "latest" in stars and "name" not in stars:
-        name = newest_fan(stars["repos"], user, stamp(now - NEWS), token, feed)
+        name = newest_fan(stars["repos"], user, stamp(now - FEED), token, feed)
         if name:
             stars["name"] = name
     return stars
 
+# ---------------------------------------------------------------- the plant
+
+
+def water(found, before, today):
+    """Every day with a commit waters the plant once. It starts as a seed, and a quiet day only means it waits."""
+    if not before:
+        return {"waterings": 1, "last": today.isoformat()}
+    days = {day["occurredAt"][:10] for repo in found["contributionsCollection"]["commitContributionsByRepository"] for day in repo["contributions"]["nodes"]}
+    new = {day for day in days if day > before["last"]}
+    return {"waterings": before["waterings"] + len(new), "last": max(new, default=before["last"])}
+
+
+
+def week(found, today):
+    """How many commits on each of the last seven days, today last."""
+    days = {}
+    for repo in found["contributionsCollection"]["commitContributionsByRepository"]:
+        for day in repo["contributions"]["nodes"]:
+            days[day["occurredAt"][:10]] = days.get(day["occurredAt"][:10], 0) + day["commitCount"]
+    return tuple(days.get((today - dt.timedelta(days=back)).isoformat(), 0) for back in range(6, -1, -1))
+
+
+def language(found):
+    """The color GitHub gives the language most of your repositories are in."""
+    colors = [repo["primaryLanguage"]["color"] for repo in found["starred"]["nodes"] if repo.get("primaryLanguage") and repo["primaryLanguage"]["color"]]
+    return max(sorted(set(colors)), key=colors.count, default=None)
+
+# ---------------------------------------------------------------- the newspaper
+
+FRONT_PAGE = "https://hn.algolia.com/api/v1/search?tags=front_page&hitsPerPage=60"
+HEADLINES, POINTS, LONGEST = 10, 30, 95
+
+
+def plain(text):
+    """Only letters the card's font has."""
+    for fancy, simple in ("\u2018'", "\u2019'", '\u201c"', '\u201d"', "\u2013-", "\u2014-", "\u2026.", "\u00d7x"):
+        text = text.replace(fancy, simple)
+    text = unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode()
+    return " ".join(text.replace("*", "").split())
+
+
+def headlines(before, skip=(), read=fetch):
+    """The top ten of Hacker News as [title, link]. Questions, quiet stories and words you don't want are left out.
+
+    If it can't be read, Iris keeps yesterday's paper.
+    """
+    try:
+        hits = read(FRONT_PAGE)["hits"]
+    except Exception as problem:
+        print("could not get the newspaper: %s" % problem, file=sys.stderr)
+        return before
+    paper = []
+    for hit in hits:
+        title, link = plain(hit.get("title") or ""), hit.get("url") or ""
+        if (link.startswith(("https://", "http://")) and 3 < len(title) <= LONGEST and (hit.get("points") or 0) >= POINTS
+                and not re.match(r"(ask|tell) hn\b", title, re.I) and not any(re.search(r"\b%s\b" % re.escape(word), title, re.I) for word in skip)):
+            paper.append([re.sub(r"^(show|launch) hn:\s*", "", title, flags=re.I), link])
+    return paper[:HEADLINES] or before
+
+# ---------------------------------------------------------------- the songs
+
+
+MOMENTS = "quiet", "night", "weekend", "bug", "star"
+SONGS = """
+quiet: Choo Lo by The Local Train
+quiet: Tanha Dil by Shaan
+quiet: Yellow by Coldplay
+night: O Sanam by Lucky Ali
+night: Fireflies by Owl City
+weekend: Aaoge Tum Kabhi by The Local Train
+weekend: Viva La Vida by Coldplay
+bug: Fix You by Coldplay
+star: A Sky Full of Stars by Coldplay
+star: Counting Stars by OneRepublic
+"""
+
+
+def read_songs(text):
+    """{moment: [(title, artist)]} from lines like "night: O Sanam by Lucky Ali"."""
+    songs = {}
+    for line in filter(None, (line.strip() for line in text.splitlines())):
+        found = re.fullmatch(r"(\w+)\s*:\s*(.+?)(?:\s+by\s+((?:(?!\sby\s).)+))?", line)
+        if not found or found[1].lower() not in MOMENTS:
+            raise SystemExit('a song should look like "night: O Sanam by Lucky Ali", and start with %s, not "%s"' % (", ".join(MOMENTS), line))
+        songs.setdefault(found[1].lower(), []).append((found[2], found[3] or ""))
+    return songs
+
+
+def song(songs, moments, dice):
+    """One for the first moment that has any. Stars mark the words in color."""
+    choice = next((songs[moment] for moment in (*moments, "quiet") if songs.get(moment)), None)
+    if not choice:
+        return song(read_songs(SONGS), moments, dice)
+    title, artist = dice.choice(choice)
+    return " ".join("*%s*" % word for word in title.replace("*", "").split()) + (" by " + artist.replace("*", "") if artist else "")
+
 # ---------------------------------------------------------------- what to say
 
 
+def is_bug(pull):
+    labels = [label["name"].lower() for label in (pull.get("labels") or {}).get("nodes", [])]
+    return any("bug" in label for label in labels) or bool(re.search(r"^(hot)?fix(es|ed)?\b|\bbugs?\b", pull.get("title") or "", re.I))
+
+
 def news(found, user, nickname, stars):
-    """Every (time, move, words) worth a reaction."""
+    """Every (time, move, words, whether it was a bug) worth a reaction."""
     def profile(name):   # it changes whenever the card does, so it says nothing
         return name.lower() == user.lower()
 
     for pull in found["pullRequests"]["nodes"]:
         repo = pull["baseRepository"]
         if repo and not repo["isPrivate"] and not (profile(repo["name"]) and profile(repo["owner"]["login"])):
-            yield pull["mergedAt"], "confident", "%s shipped an update!" % nickname
+            bug = is_bug(pull)
+            yield pull["mergedAt"], "confident", ("%s *fixed* a bug!" if bug else "%s *shipped* an update!") % nickname, bug
     for repo in found["newest"]["nodes"]:
         if not profile(repo["name"]):
-            yield repo["createdAt"], "excited", "%s started a new project!" % nickname
+            yield repo["createdAt"], "excited", "%s started a *new* project!" % nickname, False
     if stars.get("latest"):
-        yield stars["latest"], "joyful", "thanks for the star, %s!" % stars["name"] if stars.get("name") else "thanks for the star!"
+        yield stars["latest"], "joyful", "thanks for the *star*, %s!" % stars["name"] if stars.get("name") else "thanks for the *star*!", False
 
 
 def facts(found, nickname):
@@ -124,17 +232,31 @@ def facts(found, nickname):
     commits = found["contributionsCollection"]["totalCommitContributions"]
     stars = sum(repo["stargazerCount"] for repo in found["starred"]["nodes"])
     if commits >= GOOD_WEEK:
-        yield "%d commits this week." % commits
+        yield "%d commits this week" % commits
     if stars >= GOOD_STARS:
-        yield "%s stars on %s's projects." % (format(stars, ","), nickname)
+        yield "%s stars on %s's projects" % (format(stars, ","), nickname)
 
 
-def react(found, user, nickname, stars, holidays, now):
-    """The move, and what to say with it: a holiday first, then the latest news, then an ordinary day."""
+def react(found, user, nickname, stars, holidays, now, paper=(), songs=None):
+    """What Iris does now: the move, a quiet line above the words, and the words themselves."""
+    nickname = nickname.replace("*", "")
     today = greeting(holidays, now.date())
     if today:
-        return "joyful", [today]
-    latest = max(news(found, user, nickname, stars), default=None)
-    fresh = latest and latest[0] > stamp(now - NEWS)
-    move, words = latest[1:] if fresh else ("chill", "hi, i'm Iris.")
-    return move, [words, *facts(found, nickname)]
+        return dict(move="party", say=[today])
+    seen = sorted(news(found, user, nickname, stars), reverse=True)
+    if seen and seen[0][0] > stamp(now - NEWS):
+        _, move, words, bug = seen[0]
+        return dict(move=move, say=[words, *facts(found, nickname)], bug=bug)
+    dice = random.Random("%s %s song" % (user.lower(), now.date()))
+    if now.hour < 5 or now.hour >= 22:
+        return dict(move="night", label="Iris is listening to", say=[song(songs or {}, ["night"], dice)])
+    if now.hour >= 18:
+        lately = [one for one in seen if one[0] > stamp(now - SAME_DAY)]
+        moments = (["bug"] if any(one[3] for one in lately) else []) + (["star"] if any(one[1] == "joyful" for one in lately) else [])
+        return dict(move="music", label="Iris is listening to", say=[song(songs or {}, moments + (["weekend"] if now.weekday() > 4 else []), dice)])
+    if now.hour < 12 and paper:
+        return dict(move="news", label="Iris is reading", say=[title for title, _ in paper])
+    commits = week(found, now.date())
+    if now.toordinal() % 2 and sum(commits) >= GOOD_WEEK:   # every other day
+        return dict(move="week", say=["%d *commits* this week" % sum(commits)], week=commits)
+    return dict(move="chill", say=["hi, i'm *Iris.*", *facts(found, nickname)])
