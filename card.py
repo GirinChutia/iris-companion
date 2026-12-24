@@ -28,7 +28,6 @@ W, H = 830, 300
 ROOM = 455   # how wide the big words can get before they reach the plant
 RIGHT = 786  # where Iris's words end: as far from the edge as the name is from the other one
 MOST = 320   # and how long a line of them can be
-HOT = 'url(#hot)" stroke="url(#hot)" stroke-width=".6'   # words in color are a little bolder, too
 THEMES = {
     "light": dict(paper="#f4f0e8", text="#26211f", quiet="#5a524c"),
     "dark": dict(paper="#151417", text="#f1ece4", quiet="#a29b97"),
@@ -69,6 +68,12 @@ def speak(lines, theme):
     t, light = THEMES[theme], theme == "light"
     hot, violet = (iris.mix(iris.LIMBS, "#6a1024", .76), "#6238ab") if light else (iris.mix(iris.LIMBS, "#ffffff", .15), "#bda6ff")
     ink = iris.mix(t["text"], t["paper"], .06)
+
+    def bright_one(middle):
+        """Words in color go from one color to the other across the card, and are a little bolder. Each has just one: Safari blurs a gradient in text."""
+        color = iris.mix(hot, violet, min(1, max(0, (middle - RIGHT + 270) / 270)))
+        return '%s" stroke="%s" stroke-width=".6' % (color, color)
+
     total, start, out, above, times, spans = sum(one["lasts"] for one in lines), .5, "", "", [], []
     alone = len(lines) == 1
 
@@ -97,7 +102,7 @@ def speak(lines, theme):
             x = RIGHT - wide(text, size)
             for word, bright in row:
                 art += '<text class="i %s%d" style="animation-delay:%.2fs" x="%.1f" y="%.1f" font-size="%.1f" fill="%s"%s>%s</text>' % (
-                    "b" if bright else "w", k, start + .1 + count * .18, x, y, size, HOT if bright else ink, hidden, html.escape(word))
+                    "b" if bright else "w", k, start + .1 + count * .18, x, y, size, bright_one(x + wide(word, size) / 2) if bright else ink, hidden, html.escape(word))
                 x += wide(word + " ", size)
                 count += 1
         out += art if alone else '<g class="t%d" style="animation-delay:%.2fs">%s</g>' % (k, start, art)
@@ -106,7 +111,6 @@ def speak(lines, theme):
             above += '<text class="%sl%d" style="animation-delay:%.2fs" x="%s" y="24" font-size="14" text-anchor="end" fill="%s"%s>%s</text>' % (
                 "i " * visitor.knows(one["label"]), kind(spans, sum(other["lasts"] for other in lines[i:last])), start, RIGHT, t["quiet"], hidden, html.escape(one["label"]))
         start += one["lasts"]
-    above = ('<linearGradient id="hot" gradientUnits="userSpaceOnUse" x1="%d" x2="%d"><stop stop-color="%s"/><stop offset="1" stop-color="%s"/></linearGradient>' % (RIGHT - 270, RIGHT, hot, violet)) + above
     arrive = "opacity:0;transform:translateY(7px);animation-timing-function:cubic-bezier(.22,.8,.3,1)"
     css = "\n@keyframes arrive{from{%s}}" % arrive
     if alone:

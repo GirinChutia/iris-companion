@@ -408,6 +408,12 @@ class Drawing(unittest.TestCase):
             _, parts = card.fitted([(word.strip("*"), word[0] == "*") for word in said.split()])
             self.assertIn(parts[0][-1][0][-1], ".!,", said)
 
+    def test_words_have_one_plain_color(self):   # Safari blurs a gradient in text
+        for theme in card.THEMES:
+            art = card.card(theme, {"name": "Ada", "role": "a", "fields": "b"}, dict(move="chill", lines=world.lines("chill", ["*hi* you", "*22* *commits*"], "*Yellow* by Coldplay")))
+            for text in xml.dom.minidom.parseString(art).getElementsByTagName("text"):
+                self.assertNotIn("url(", text.getAttribute("fill") + text.getAttribute("stroke"))
+
     def test_every_word_can_be_read(self):
         def bright(color):
             parts = [int(color[i:i + 2], 16) / 255 for i in (1, 3, 5)]
@@ -421,8 +427,8 @@ class Drawing(unittest.TestCase):
             for theme, colors in card.THEMES.items():
                 paper, dim = colors["paper"], .5 if theme == "dark" else 1
                 lit = [paper, iris.mix(paper, iris.CORNER[theme], .4 * dim), iris.mix(paper, iris.GLOW[theme], .3 * dim)]   # plain, and in the light behind Iris's words
-                said = card.speak(world.lines("chill", ["*hi* you", "*hi* you"]), theme)[0]
-                for word in {colors["quiet"], *re.findall('(?:stop-color|fill)="(#[0-9a-f]{6})"', said)}:
+                said = card.speak(world.lines("chill", ["*every* *word* *of* *this* *long* *line* you", "*hi*"]), theme)[0]
+                for word in {colors["quiet"], *re.findall('fill="(#[0-9a-f]{6})"', said)}:
                     for behind in lit:
                         self.assertGreaterEqual(contrast(word, behind), 4.5, (color, theme, word, behind))
 
