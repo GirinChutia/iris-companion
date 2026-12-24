@@ -1,13 +1,12 @@
-"""What Iris notices, and what it does about it: your holidays and your own news come first, and then its day.
+"""What Iris notices, and what it does about it. Your holidays and your own news come first.
 
-Its day: the newspaper in the morning, the plant in the afternoon, a song in the evening, and a quiet one at night.
+A round: hi and your numbers, the plant, some music and the news. At night the music is quiet.
 
 Visitors haven't seen the news, so whatever Iris says has to make sense on its own.
 Only public activity counts.
 """
 import datetime as dt
 import json
-import math
 import random
 import re
 import sys
@@ -236,15 +235,25 @@ def shipped(found, user, now):
 
 
 THIRSTY = "time to water my *plant!*"
+OPENING, WATERING, MUSIC, READING, EACH, STORIES = 25, 14, 30, 30, 7, 4   # seconds for each part of the round, the most for one line, and how many headlines
 
 
 def cues(move, said):
-    """What each line is about, for Iris to act on. See iris.play."""
+    """What each line of the opening is about, for Iris to act on."""
     out = []
     for words in (words.replace("*", "") for words in said):
-        out.append("stars" if words.endswith("stars on GitHub so far") else "water" if words == THIRSTY.replace("*", "") else None if words.startswith("hi") else "main")
+        out.append("stars" if words.endswith("stars on GitHub so far") else None if words.startswith("hi") else "main")
     first = out.index("main") if "main" in out else None
     return [None if cue == "main" and (i != first or move == "chill") else cue for i, cue in enumerate(out)]
+
+
+def lines(move, said, plant=(), songs=(), paper=()):
+    """The whole round, line by line: hi and your numbers, the plant, some music and the news. iris.play acts it out."""
+    said, stories = said[:4], [title for title, _ in paper][:STORIES]
+    out = [dict(say=one, label="", cue=cue, lasts=min(EACH, OPENING / len(said))) for one, cue in zip(said, cues(move, said))]
+    out += [dict(say=one, label="", cue=cue, lasts=WATERING / 2) for one, cue in zip(plant, ("water", None))]
+    out += [dict(say=one, label="Iris is listening to", cue="music", lasts=MUSIC / len(songs)) for one in songs]
+    return out + [dict(say=one, label="Iris is reading", cue="news", lasts=READING / len(stories)) for one in stories]
 
 
 def facts(found, user, now):
@@ -260,37 +269,21 @@ def facts(found, user, now):
 
 
 def react(found, user, stars, holidays, now, paper=(), songs=None, step=0):
-    """What Iris does now: the move, a quiet line above the words, and the words themselves."""
-    worth = list(facts(found, user, now))
-    plant = [THIRSTY, GROWN[step - 1]] if step else []
-
-    def between(label, things, every):
-        """The facts come up regularly, one after every few things."""
-        parts = max(1, len(things) // every)
-        if every == 1 and worth:   # as many songs as there are facts, or the other way round
-            parts = max(len(things), len(worth))
-            things = [things[i % len(things)] for i in range(parts)]
-        ends, say, labels = [math.ceil(len(things) * (i + 1) / parts) for i in range(parts)], [], []
-        for i, thing in enumerate(things):
-            say, labels = say + [thing], labels + [label]
-            if worth and i + 1 in ends:
-                say, labels = say + [worth[ends.index(i + 1) % len(worth)]], labels + ["Meanwhile on GitHub"]
-        return dict(say=say, label=labels)
+    """What Iris does now: how it starts, and every line of the round."""
+    worth, bug = list(facts(found, user, now)), False
+    seen = sorted(news(found, user, stars), reverse=True)
     today = greeting(holidays, now.date())
     if today:
-        return dict(move="party", say=[today, *worth, *plant])
-    seen = sorted(news(found, user, stars), reverse=True)
-    if seen and seen[0][0] > stamp(now - NEWS):
+        move, said = "party", [today, *worth]
+    elif seen and seen[0][0] > stamp(now - NEWS):
         _, move, words, bug = seen[0]
         words = words or shipped(found, user, now)
-        return dict(move=move, say=["hi *there!*", words, *(one for one in worth if one != words), *plant], bug=bug)
-    dice = random.Random("%s %s song" % (user.lower(), now.date()))
-    if now.hour < 5 or now.hour >= 22:
-        return dict(move="night", **between("Iris is listening to", playlist(songs or {}, ["night"], dice), 1))
-    if now.hour >= 18:
-        lately = [one for one in seen if one[0] > stamp(now - SAME_DAY)]
-        moments = (["bug"] if any(one[3] for one in lately) else []) + (["star"] if any(one[1] == "joyful" for one in lately) else [])
-        return dict(move="music", **between("Iris is listening to", playlist(songs or {}, moments + (["weekend"] if now.weekday() > 4 else []), dice), 1))
-    if now.hour < 12 and paper:
-        return dict(move="news", **between("Iris is reading", [title for title, _ in paper], 3))
-    return dict(move="chill", say=["hi, i'm *Iris.*", *worth, *plant])
+        said = ["hi *there!*", words, *(one for one in worth if one != words)]
+    else:
+        move, said = "chill", ["hi, i'm *Iris.*", *worth]
+    night = now.hour < 5 or now.hour >= 22
+    lately = [one for one in seen if one[0] > stamp(now - SAME_DAY)]
+    moments = ["night"] if night else [moment for moment, fits in (
+        ("bug", any(one[3] for one in lately)), ("star", any(one[1] == "joyful" for one in lately)), ("weekend", now.weekday() > 4)) if fits]
+    tunes = playlist(songs or {}, moments, random.Random("%s %s %s" % (user.lower(), now.date(), now.hour // 6)))
+    return dict(move=move, lines=lines(move, said, [THIRSTY, GROWN[step - 1]] if step else [], tunes, paper), night=night, bug=bug)

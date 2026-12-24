@@ -22,7 +22,7 @@ inputs:
     description: pink, violet, blue, gold, coral or white, your own color like "#3572A5", or language for the color of the one you use most.
     default: pink
   timezone:
-    description: Where you are, like "Asia/Kolkata", so that Iris reads in your morning and sleeps at your night.
+    description: Where you are, like "Asia/Kolkata", for your holidays, and for quiet music at your night.
     default: UTC
   holidays:
     description: The days you celebrate, one per line, like "01-14 happy pongal!" or "2027-10-29 happy diwali!".
@@ -33,7 +33,7 @@ inputs:
     description: 'What Iris listens to, one per line, like "night: O Sanam by Lucky Ali". The moments are quiet, night, weekend, bug and star.'
     default: ""
   news:
-    description: on, and Iris reads the front page of Hacker News in the morning.
+    description: on, and Iris reads the front page of Hacker News.
     default: "off"
   skip:
     description: Words that keep a headline out, with commas between them, like "layoffs, lawsuit".

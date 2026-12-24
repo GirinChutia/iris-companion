@@ -1,6 +1,6 @@
 # Iris Companion
 
-Iris is a small guy who lives at the top of your GitHub profile. It cheers when you ship something, start a project or get a star. The rest of the day it reads the news, listens to music and looks after a small plant that grows when you commit. Sometimes a butterfly sits on your name.
+Iris is a small guy who lives at the top of your GitHub profile. It cheers when you ship something, start a project or get a star. Then it looks after a small plant that grows when you commit, listens to music and reads the news. Sometimes a butterfly sits on your name.
 
 <img alt="A light profile card with a name and role on the left. On the right, a small round robot winks with a thumbs up and says: 3 new updates shipped this week, total 8 this month" src="examples/confident/light.svg" width="830">
 
@@ -56,16 +56,16 @@ Your own moments come first, and stay for about 12 hours. A holiday stays all da
 | You made a new repository | hops, then jumps and spins as plus signs pop up | "a new project just started!" |
 | Someone starred your work | dances as little stars pop up | "thanks for the star, octocat!" |
 
-The rest of the time, Iris has its own day:
+Then it goes on, in rounds of about a minute and a half:
 
-| When | Iris |
+| Iris | For about |
 | :-- | :-- |
-| Morning, 5 to 12 | reads the news, if you turned it on |
-| Afternoon, 12 to 6 | tells about you, and looks after its plant |
-| Evening, 6 to 10 | listens to a song that fits your day |
-| Night, 10 to 5 | listens to a quiet one, with its eyes closed |
+| says hi, tells about your updates, your commits and your stars, and claps for the stars | 25 seconds |
+| waters its plant | 14 seconds |
+| puts on its headphones and listens to three songs that fit the day | 30 seconds |
+| reads four headlines in the newspaper, if you turned on the news | 30 seconds |
 
-Between the headlines, the songs and everything else, Iris keeps telling visitors about you: your commits and updates this week and this month, and your stars. An update is a pull request that you merged. It starts every card by saying hi, and claps when it gets to your stars. After your numbers it walks over to water its plant, unless its hands are busy with a newspaper or it's listening to music. In between it looks around, stretches, sways or hops, in a new order every day.
+In between it looks around, stretches or sways, in a new order every day. Late at night, from 10 to 5, it listens to something quiet with its eyes closed. An update is a pull request that you merged.
 
 Set your [`timezone`](#make-it-yours), or Iris lives in UTC. You can change its colors, its songs and more, too.
 
@@ -111,8 +111,8 @@ Save the file, then run **iris** again from the Actions tab to see the change. I
 | `role`, `fields` | The two smaller lines | They stay empty |
 | `color` | The color of Iris | `oat latte` |
 | `flower` | The color of the flower | `pink` |
-| `timezone` | Where you are, so that Iris reads in your morning and sleeps at your night | `UTC` |
-| `news` | `on`, and Iris reads the news in the morning | `off` |
+| `timezone` | Where you are, for your holidays, and for quiet music at your night | `UTC` |
+| `news` | `on`, and Iris reads the news | `off` |
 | `skip` | Words that keep a headline out, with commas between them | Nothing is kept out |
 | `songs` | What Iris listens to | Its own songs |
 | `holidays` | The days you celebrate | New Year's Eve and New Year's Day |
@@ -157,11 +157,11 @@ Each line is a moment and a song, like `night: O Sanam by Lucky Ali`.
 
 | Moment | When Iris plays it |
 | :-- | :-- |
-| `quiet` | On an ordinary evening |
-| `weekend` | On a Saturday or Sunday evening |
-| `bug` | On the evening after you fixed a bug |
-| `star` | On the evening after someone starred your work |
-| `night` | At night |
+| `quiet` | On an ordinary day |
+| `weekend` | On Saturday and Sunday |
+| `bug` | For a day after you fixed a bug |
+| `star` | For a day after someone starred your work |
+| `night` | From 10 at night to 5 in the morning |
 
 Iris plays up to three songs in turn: the ones for the moment first, and then your `quiet` ones. Without any that fit, it plays its own. A card can't play sound, so visitors only see the title.
 
@@ -171,7 +171,7 @@ One per line: the month, the day, and what Iris says. Add the year if the date m
 
 ### News
 
-With `news: on`, Iris reads the ten most popular stories on [Hacker News](https://news.ycombinator.com) in the morning. Nobody checks the headlines before they are on your profile, so use `skip` for words you don't want there.
+With `news: on`, Iris keeps the ten most popular stories on [Hacker News](https://news.ycombinator.com), and reads the first four of them on the card. Nobody checks the headlines before they are on your profile, so use `skip` for words you don't want there.
 
 There are two ways to let people open the stories. Use one or both.
 
@@ -201,7 +201,7 @@ Fork this repository, change what you like, and use your own copy with `uses: yo
 | `iris.py` | How Iris looks and moves, and its colors |
 | `room.py` | The ledge, the plant and the light |
 | `visitor.py` | The butterfly: its colors, its speed and where it goes |
-| `world.py` | What Iris does and when, what it says, and its songs |
+| `world.py` | What Iris says, how long each part takes, and its songs |
 | `card.py` | Where everything goes on the card |
 
 `python3 -m unittest` tells you if something broke.
@@ -214,7 +214,7 @@ You only need Python 3.9 or newer.
 python3 card.py --name "Your Name" --role "What you do" --move joyful --say "hello there!"
 ```
 
-This saves `dark.svg` and `light.svg` in a folder called `iris`. The moves are `chill`, `news`, `music`, `night`, `confident`, `excited`, `joyful` and `party`. Put stars around a word to color it, like `"hello *there!*"`. Add `--waterings 3` to see the plant at another step.
+This saves `dark.svg` and `light.svg` in a folder called `iris`. The moves are `chill`, `confident`, `excited`, `joyful` and `party`. Put stars around a word to color it, like `"hello *there!*"`. Add `--water` to see it water the plant, `--song "*Yellow* by Coldplay"` for some music, and `--headline "Something new"` for the newspaper. `--waterings 3` shows the plant at another step.
 
 ## Good to know
 
