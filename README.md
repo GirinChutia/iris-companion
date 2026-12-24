@@ -27,7 +27,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: GirinChutia/iris-companion@v1
+      - uses: GirinChutia/iris-companion@main
         with:
           name: Your Name
           role: What you do
