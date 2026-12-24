@@ -12,6 +12,7 @@ import iris
 HERE = os.path.dirname(os.path.abspath(__file__))
 W, H = 830, 300
 PLANT = 524, 249     # where the pot stands
+IRIS = 710.5, 250.6    # where Iris stands
 CAN = 573, 241.7     # where the can waits: Iris's hand reaches exactly here
 FULL, NEXT = 6, 10   # the watering it blooms at, and the last one before Iris gets a new little one
 VIOLET = "#9a86e2"
@@ -137,33 +138,26 @@ def plant(waterings, watered, color=None):
 # ---------------------------------------------------------------- the rest
 
 
-def spot(move):
-    """Where Iris stands, and how big. The jumps and signs need a little more room."""
-    if iris.MOVES[move].get("waters"):
-        return 716, 251, 1.04
-    return (694, 250, .92) if iris.MOVES[move].get("confetti") else (706, 250, 1)
-
-
 def shadow(x, y, w):
     return '<ellipse cx="%s" cy="%s" rx="%s" ry="5" fill="url(#cast)"/><ellipse cx="%s" cy="%s" rx="%s" ry="2.8" fill="#1d0d05" opacity=".3"/>' % (x + w, y, w * 2, x, y, w)
 
 
-def behind(move, waterings, flower=None, bug=False):
+def behind(waters, waterings, flower=None, bug=False):
     return ('<ellipse cx="735" cy="150" rx="330" ry="215" fill="url(#near)"/><ellipse cx="850" cy="20" rx="250" ry="170" fill="url(#corner)"/>'
             '<ellipse cx="505" cy="300" rx="270" ry="150" fill="url(#low)"/>'
             '<path d="M482 276H830V300H508Z" fill="url(#under)"/><path d="M468 262H830V280H478Q468 280 468 272Z" fill="url(#edge)"/>'
             '<path d="M498 230H830V263H476Q466 263 468 255Q484 232 498 230Z" fill="url(#top)"/>'
-            + shadow(*PLANT, 10) + plant(waterings, iris.MOVES[move].get("waters"), flower)
+            + shadow(*PLANT, 10) + plant(waterings, waters, flower)
             + '<g class="rest">%s<g transform="translate(%s %s) scale(.884)">%s</g></g>' % (shadow(574, 251, 10), *CAN, iris.CAN)
             + (LADYBUG if bug else ""))
 
 
-def water(move):
+def water(waters):
     """Three drops, in front of everything."""
-    if not iris.MOVES[move].get("waters"):
+    if not waters:
         return ""
     return "".join('<path class="drop" style="animation-delay:%.2fs" d="M%d 210q3.4 5 0 7.4q-3.4-2.4 0-7.4Z" fill="#58ade0" opacity="0"/>'
-                   % (1.5 + i * .16, 531 + i % 2 * 4) for i in range(3))
+                   % (1.5 + i * .16, 534 + i % 2 * 4) for i in range(3))
 
 
 LADYBUG = (
@@ -176,13 +170,13 @@ CRAWL = """
 .legs{animation:legs .3s linear infinite}@keyframes legs{50%{transform:translateY(-.7px)}}"""
 
 
-def css(move, seconds, bug=False):
-    """Timed to the move that waters: the can is in Iris's hand from 32.3% to 47%, and the plant grows at 41%."""
-    if not iris.MOVES[move].get("waters"):
+def css(move, bug=False):
+    """Timed to the watering: the can is in Iris's hand from 32.3% to 47%, and the plant grows at 41%. See iris.timed."""
+    if move["water"] is None:
         return CRAWL if bug else ""
-    return (CRAWL if bug else "") + iris.longer("""
+    return (CRAWL if bug else "") + iris.timed("""
 .rest{animation:rest 26s 1.5s step-end infinite}@keyframes rest{0%,47%{opacity:1}32.3%{opacity:0}}
 .was{animation:was 26s 1.5s both}@keyframes was{0%,41%{opacity:1}42%,100%{opacity:0}}
 .now{animation:now 26s 1.5s both}@keyframes now{0%,41%{transform:scale(.82);opacity:0}42%{opacity:1}45%{transform:scale(1.08)}47.5%,100%{transform:none;opacity:1}}
 .perk{animation:perk 26s 1.5s ease-in-out infinite}@keyframes perk{0%,41%,52%,100%{transform:none}43%{transform:scale(1.08,.92)}45%{transform:rotate(-5deg)}47%{transform:rotate(4deg)}49.5%{transform:rotate(-2deg)}}
-.drop{animation:drop 26s ease-in infinite}@keyframes drop{0%,36.4%,43.5%,100%{transform:none;opacity:0}36.5%,38.3%,40.1%{transform:none;opacity:1}38.2%,40%,41.8%{transform:translateY(12px);opacity:.9}43.4%{transform:translateY(12px);opacity:0}}""", 26, seconds)
+.drop{animation:drop 26s ease-in infinite}@keyframes drop{0%,36.4%,43.5%,100%{transform:none;opacity:0}36.5%,38.3%,40.1%{transform:none;opacity:1}38.2%,40%,41.8%{transform:translateY(12px);opacity:.9}43.4%{transform:translateY(12px);opacity:0}}""", move)

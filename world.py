@@ -235,6 +235,18 @@ def shipped(found, user, now):
     return "%d update%s shipped this month" % (month, "s" * (month > 1)) if month else ""
 
 
+THIRSTY = "time to water my *plant!*"
+
+
+def cues(move, said):
+    """What each line is about, for Iris to act on. See iris.play."""
+    out = []
+    for words in (words.replace("*", "") for words in said):
+        out.append("stars" if words.endswith("stars on GitHub so far") else "water" if words == THIRSTY.replace("*", "") else None if words.startswith("hi") else "main")
+    first = out.index("main") if "main" in out else None
+    return [None if cue == "main" and (i != first or move == "chill") else cue for i, cue in enumerate(out)]
+
+
 def facts(found, user, now):
     """Numbers worth sharing, if they are good ones."""
     commits, month = (found.get(since, {}).get("totalCommitContributions", 0) for since in ("contributionsCollection", "month"))
@@ -250,6 +262,7 @@ def facts(found, user, now):
 def react(found, user, stars, holidays, now, paper=(), songs=None, step=0):
     """What Iris does now: the move, a quiet line above the words, and the words themselves."""
     worth = list(facts(found, user, now))
+    plant = [THIRSTY, GROWN[step - 1]] if step else []
 
     def between(label, things, every):
         """The facts come up regularly, one after every few things."""
@@ -265,12 +278,12 @@ def react(found, user, stars, holidays, now, paper=(), songs=None, step=0):
         return dict(say=say, label=labels)
     today = greeting(holidays, now.date())
     if today:
-        return dict(move="party", say=[today, *worth])
+        return dict(move="party", say=[today, *worth, *plant])
     seen = sorted(news(found, user, stars), reverse=True)
     if seen and seen[0][0] > stamp(now - NEWS):
         _, move, words, bug = seen[0]
         words = words or shipped(found, user, now)
-        return dict(move=move, say=["hi *there!*", words, *(one for one in worth if one != words)], bug=bug)
+        return dict(move=move, say=["hi *there!*", words, *(one for one in worth if one != words), *plant], bug=bug)
     dice = random.Random("%s %s song" % (user.lower(), now.date()))
     if now.hour < 5 or now.hour >= 22:
         return dict(move="night", **between("Iris is listening to", playlist(songs or {}, ["night"], dice), 1))
@@ -280,4 +293,4 @@ def react(found, user, stars, holidays, now, paper=(), songs=None, step=0):
         return dict(move="music", **between("Iris is listening to", playlist(songs or {}, moments + (["weekend"] if now.weekday() > 4 else []), dice), 1))
     if now.hour < 12 and paper:
         return dict(move="news", **between("Iris is reading", [title for title, _ in paper], 3))
-    return dict(move="chill", say=["hi, i'm *Iris.*", *worth[:1], *([GROWN[step - 1]] if step else []), *worth[1:]])
+    return dict(move="chill", say=["hi, i'm *Iris.*", *worth, *plant])

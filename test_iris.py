@@ -94,7 +94,7 @@ class Reactions(unittest.TestCase):
         self.assertEqual(list(world.facts(month, "Me", NOW)), ["22 commits this week, total 90 this month"])
         for step, words in enumerate(world.GROWN, 1):
             scene = world.react(found(commits=22, stars=50), "Me", {}, {}, NOW, step=step)
-            self.assertEqual(scene["say"], ["hi, i'm *Iris.*", "22 commits this week", words, "50 stars on GitHub so far"])
+            self.assertEqual(scene["say"], ["hi, i'm *Iris.*", "22 commits this week", "50 stars on GitHub so far", world.THIRSTY, words])
         self.assertEqual(react(commits=22, holidays={"02-10": "happy day!"})["say"], ["happy day!", "22 commits this week"])
 
     def test_songs(self):
@@ -257,36 +257,41 @@ class Drawing(unittest.TestCase):
         self.assertEqual([art.count(">%s</text>" % label) for label in ("Iris is reading", "Ada on GitHub")], [1, 1])
         self.assertIn("Iris is reading one. two. Ada on GitHub 22 commits this week", art)
 
-    def test_half_a_minute_before_anything_comes_round_again(self):
+    LINES = ["hi *there!*", "1 new *update* shipped this week, total 1 this month", "22 commits this week", "50 stars on GitHub so far", world.THIRSTY, world.GROWN[1]]
+
+    def test_the_moves_follow_the_words(self):
+        for move in iris.MOVES:
+            free = move not in ("music", "night", "news")
+            act = iris.play(move, random.Random(1), world.cues(move, self.LINES))
+            self.assertEqual(act["seconds"], len(self.LINES) * card.TURN)
+            self.assertEqual(len(act["open"]), 1, move)   # it says hi once, and first
+            self.assertLess(act["open"][0][0], 1)
+            (stars, _), = [one for one in act["pops"][iris.STAR] if 20 < one[0] < 28]
+            self.assertLess(stars - 3 * card.TURN, 5, move)   # the stars come up while it talks about them
+            self.assertEqual(act["water"] is not None, free, move)
+            if free:   # it goes to the plant once, right when it says so
+                self.assertAlmostEqual(act["water"], 4 * card.TURN, delta=.1)
+                self.assertEqual([min(x for _, x in act["across"]), act["across"][-1][1]], [-66, 0])
+            if move == "confident":
+                self.assertAlmostEqual(act["pops"][iris.CHECK][0][0], card.TURN, delta=1)
+
+    def test_it_never_jumps_and_changes_every_day(self):
         for move in iris.MOVES:
             orders = set()
             for day in range(8):
-                act = iris.play(move, random.Random(day))
-                self.assertGreaterEqual(act["seconds"], 25, move)
+                act = iris.play(move, random.Random(day), world.cues(move, self.LINES))
                 orders.add(str(act["roll"]))
                 for part in ("turn", "tip", "lift", "roll", "stretch", "left", "right"):
                     keys = act[part]
                     self.assertEqual([keys[0][0], keys[-1][0]], [0, act["seconds"]], (move, part))
                     for a, b in zip(keys, keys[1:]):   # it never goes back in time, or jumps
                         self.assertLessEqual(a[0], b[0], (move, part))
-                        if a[0] == b[0]:
+                        if b[0] - a[0] < .001:
                             self.assertEqual(a[1:], b[1:], (move, part, a[0]))
                     whole = 360 if part in ("turn", "tip") else 1e9
                     for start, end in zip(keys[0][1:], keys[-1][1:]):
                         self.assertAlmostEqual((end - start) % whole % whole, 0, 6)
-            self.assertGreater(len(orders), 3, move)
-
-    def test_every_card_starts_with_a_wave(self):
-        for move in iris.MOVES:
-            act = iris.play(move, random.Random(1))
-            high = [min(y for t, _, y, _ in act[hand] if t < 4) - act[hand][0][2] for hand in ("left", "right")]
-            self.assertLess(min(high), -50, move)
-
-    def test_iris_walks_as_far_as_the_plant_and_comes_home(self):
-        for move in iris.MOVES.values():
-            across = [x for _, x in move.get("across", [(0, 0)])]
-            self.assertEqual([across[0], across[-1]], [0, 0])
-            self.assertTrue(all(-66 <= x <= 0 for x in across))
+            self.assertGreater(len(orders), 2, move)
 
     def test_other_alphabets_get_another_font(self):
         self.assertIn("Bricolage", card.typeface("Ada Lovelace", "hi"))

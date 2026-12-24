@@ -51,7 +51,7 @@ Your own moments come first, and stay for about 12 hours. A holiday stays all da
 | When | Iris | and says |
 | :-- | :-- | :-- |
 | It's one of your holidays | dances and throws confetti | "happy new year!" |
-| You merged a pull request | waves, does a flip, and winks as check marks pop up | "3 new updates shipped this week, total 8 this month" |
+| You merged a pull request | does a flip, and winks as check marks pop up | "3 new updates shipped this week, total 8 this month" |
 | It fixed a bug | does the same, and a ladybug walks by | "a bug got fixed!" |
 | You made a new repository | hops, then jumps and spins as plus signs pop up | "a new project just started!" |
 | Someone starred your work | dances as little stars pop up | "thanks for the star, octocat!" |
@@ -61,11 +61,11 @@ The rest of the time, Iris has its own day:
 | When | Iris |
 | :-- | :-- |
 | Morning, 5 to 12 | reads the news, if you turned it on |
-| Afternoon, 12 to 6 | waters its plant |
+| Afternoon, 12 to 6 | tells about you, and looks after its plant |
 | Evening, 6 to 10 | listens to a song that fits your day |
 | Night, 10 to 5 | listens to a quiet one, with its eyes closed |
 
-Between the headlines, the songs and everything else, Iris keeps telling visitors about you: your commits and updates this week and this month, and your stars. An update is a pull request that you merged. It starts with a wave to say hi. In between the big moves it looks around, stretches, sways or hops, in a new order every day.
+Between the headlines, the songs and everything else, Iris keeps telling visitors about you: your commits and updates this week and this month, and your stars. An update is a pull request that you merged. It starts every card by saying hi, and claps when it gets to your stars. After your numbers it walks over to water its plant, unless its hands are busy with a newspaper or it's listening to music. In between it looks around, stretches, sways or hops, in a new order every day.
 
 Set your [`timezone`](#make-it-yours), or Iris lives in UTC. You can change its colors, its songs and more, too.
 

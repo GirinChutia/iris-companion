@@ -25,7 +25,7 @@ import world
 HERE = os.path.dirname(os.path.abspath(__file__))
 W, H = 830, 300
 ROOM = 455   # how wide the big words can get before they reach the plant
-TURN = 7     # seconds each thing Iris says stays up
+TURN = iris.LINE   # seconds each thing Iris says stays up
 RIGHT = 786  # where Iris's words end: as far from the edge as the name is from the other one
 LETTER = .57 # every letter of Iris's own font is this wide
 THEMES = {
@@ -156,8 +156,8 @@ def card(theme, me, scene, waterings=6, flower=None, seed=""):
     t, move, said, label, bug = THEMES[theme], scene["move"], scene["say"], scene.get("label", ""), scene.get("bug", False)
     labels = label if isinstance(label, list) else [label] * len(said)
     dice = random.Random(seed)
-    waters = iris.MOVES[move].get("waters")
-    act = iris.play(move, random.Random(seed + move))
+    act = iris.play(move, random.Random(seed + move), world.cues(move, said))
+    waters = act["water"] is not None
     lower = 14 * (not me["role"]) + 14 * (not me["fields"])   # with less to say, the words sit a little lower
     name, letters = title(me["name"], 142 + lower, t["text"], dice)
     words, talking = speak(said, labels, theme)
@@ -165,7 +165,6 @@ def card(theme, me, scene, waterings=6, flower=None, seed=""):
     for i, x, _ in letters:
         if i in sat:
             flying += visitor.dip("d%d" % i, sat.pop(i), total, 2.3, 1.5 if i % 2 else -1.5) + ".d%d{transform-origin:%.1fpx %dpx}" % (i, x, 142 + lower)
-    x, y, size = room.spot(move)
     spoken = []
     for i, one in enumerate(said):   # each thing once, with its label where that changes
         one = (labels[i] + " " if labels[i] and labels[i] != (labels[i - 1] if i else "") else "") + one.replace("*", "")
@@ -178,7 +177,7 @@ def card(theme, me, scene, waterings=6, flower=None, seed=""):
 <style>
 {typeface(big, "".join(labels + said))}{talking}
 .letter{{animation:arrive .9s backwards}}.name{{animation:arrive 1.2s .2s backwards}}
-{iris.css(act)}{room.css(move, act["seconds"], bug)}{flying}
+{iris.css(act)}{room.css(act, bug)}{flying}
 @media (prefers-reduced-motion:reduce){{*{{animation:none!important}}}}
 </style>
 {iris.defs()}
@@ -186,11 +185,11 @@ def card(theme, me, scene, waterings=6, flower=None, seed=""):
 <clipPath id="card"><rect width="{W}" height="{H}" rx="22"/></clipPath>
 <g clip-path="url(#card)">
 <rect width="{W}" height="{H}" fill="{t["paper"]}"/>
-{room.behind(move, waterings, flower, bug)}
+{room.behind(waters, waterings, flower, bug)}
 {shine}
 {name}{lines}
-<g transform="translate({x} {y}) scale({size})">{iris.draw(act)}</g>
-{room.water(move)}
+<g transform="translate({room.IRIS[0]} {room.IRIS[1]})">{iris.draw(act)}</g>
+{room.water(waters)}
 {words}
 {guest}
 {room.grain(theme)}
