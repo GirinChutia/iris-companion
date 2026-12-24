@@ -309,6 +309,23 @@ class Drawing(unittest.TestCase):
                         self.assertAlmostEqual((end - start) % whole % whole, 0, 6)
             self.assertGreater(len(orders), 5, move)
 
+    def test_its_hands_stay_on_the_card(self):
+        def spot(keys, t):
+            for a, b in zip(keys, keys[1:]):
+                if a[0] <= t <= b[0]:
+                    return [x + (y - x) * (t - a[0]) / (b[0] - a[0]) for x, y in zip(a[1:], b[1:])]
+        for move in iris.MOVES:
+            for day in range(4):
+                act = self.play(move, day)
+                for i in range(act["seconds"] * 10):
+                    t = i / 10
+                    (turn,), (roll,), (across,) = ([math.radians(v) for v in spot(act[one], t)] if one != "across" else spot(act[one], t) for one in ("turn", "roll", "across"))
+                    for hand, (x, y, z) in zip(("left", "right"), act["hands"]):
+                        dx, dy, _ = spot(act[hand], t)
+                        flat = x * math.cos(turn) + z * math.sin(turn) + dx
+                        far = room.IRIS[0] + across + flat * math.cos(roll) - (y + dy - 71) * math.sin(roll)
+                        self.assertLess(far + 14, card.W - 4, (move, day, hand, t))
+
     def test_other_alphabets_get_another_font(self):
         self.assertIn("Bricolage", card.typeface("Ada Lovelace", "hi"))
         self.assertNotIn("Bricolage", card.typeface("Zo\u00eb", "hi"))
