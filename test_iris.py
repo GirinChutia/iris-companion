@@ -110,9 +110,9 @@ class Reactions(unittest.TestCase):
     def test_songs(self):
         self.assertEqual(world.read_songs(" night: Stand by Me by Ben E. King \nquiet: Humming"), {"night": [("Stand by Me", "Ben E. King")], "quiet": [("Humming", "")]})
         self.assertRaises(SystemExit, world.read_songs, "dinner: Yellow by Coldplay")
-        mine = lambda text, *moments: world.playlist(world.read_songs(text), moments, "me", NOW)
-        self.assertEqual(mine("quiet: Mine by Me", "star"), ["*Mine* by Me"])
-        self.assertEqual(mine("quiet: Mine by Me\nstar: Shine", "star"), ["*Shine*"])
+        mine = lambda text, *moments: world.pick(world.read_songs(text), moments, "me", NOW)
+        self.assertEqual(mine("quiet: Mine by Me", "star"), "*Mine* by Me")
+        self.assertEqual(mine("quiet: Mine by Me\nstar: Shine", "star"), "*Shine*")
 
     def test_a_song_only_comes_back_after_the_others(self):
         songs = world.read_songs(world.SONGS)
@@ -120,12 +120,10 @@ class Reactions(unittest.TestCase):
         self.assertTrue(all(artist and card.visitor.knows(title + artist) for each in songs.values() for title, artist in each))
         for hours, moments, cards in ((6, 12, 18), (), len(songs["quiet"])), ((22, 26), ("night",), len(songs["night"])):
             for user in ("me", "GirinChutia"):
-                played = [world.playlist({}, moments, user, NOW.replace(hour=0) + dt.timedelta(days=day, hours=hour)) for day in range(40) for hour in hours]
-                self.assertEqual({len(set(one)) for one in played}, {1})
+                played = [world.pick({}, moments, user, NOW.replace(hour=0) + dt.timedelta(days=day, hours=hour)) for day in range(40) for hour in hours]
                 for first in range(len(played) - cards):
-                    some = [song for one in played[first:first + cards] for song in one]
-                    self.assertEqual(len(some), len(set(some)))
-        weekend = [world.playlist({}, ["weekend"], "me", NOW + dt.timedelta(hours=6 * n))[0] for n in (0, 1)]
+                    self.assertEqual(len(set(played[first:first + cards])), cards)
+        weekend = [world.pick({}, ["weekend"], "me", NOW + dt.timedelta(hours=6 * n)) for n in (0, 1)]
         self.assertNotEqual(*weekend)
 
     def test_holidays(self):
@@ -246,7 +244,7 @@ class Butterfly(unittest.TestCase):
 
     def test_every_name_has_a_way(self):
         for name in ("", "V", "Bo", "\u0905\u0926\u093f\u0924\u093f", "x" * 80):
-            letters, flights = card.title(name, 142, "#000000", random.Random(1))[1], None
+            letters = card.title(name, 142, "#000000", random.Random(1))[1]
             self.assertGreaterEqual(len(visitor.routes((528, 171), letters)), 2)
 
     def test_it_stays_away_from_what_iris_says(self):
@@ -268,22 +266,22 @@ class Drawing(unittest.TestCase):
             iris.wear(color)
             for move in iris.MOVES:
                 for theme in card.THEMES:
-                    xml.dom.minidom.parseString(card.card(theme, me, dict(move=move, lines=world.lines(move, ["it's *<me>* & you", "two"], ["a song", "another"], [["News <1>", ""]] * 4), bug=True), flower="#3572A5"))
+                    xml.dom.minidom.parseString(card.card(theme, me, dict(move=move, lines=world.lines(move, ["it's *<me>* & you", "two"], "a song", [["News <1>", ""]] * 4), bug=True), flower="#3572A5"))
         for waterings in range(1, 12):
             xml.dom.minidom.parseString(card.card("dark", me, dict(move="chill", lines=world.lines("chill", ["hi"])), waterings))
 
     def test_the_words_are_on_the_card(self):
         me = {"name": "Ada", "role": "", "fields": ""}
-        art = card.card("light", me, dict(move="chill", lines=world.lines("chill", ["hi there"], ["Yellow", "Blue"], [["Breaking", ""], ["Again", ""]])))
+        art = card.card("light", me, dict(move="chill", lines=world.lines("chill", ["hi there"], "Yellow", [["Breaking", ""], ["Again", ""]])))
         shown = [text.firstChild.data for text in xml.dom.minidom.parseString(art).getElementsByTagName("text")]
         for word in ("hi", "there", "Yellow", "Breaking", "Again", "In Iris's headphones", "Iris is reading"):
             self.assertEqual(shown.count(word), 1, word)
-        self.assertIn("In Iris&#x27;s headphones Yellow. Blue. Iris is reading Breaking. Again", art)
+        self.assertIn("In Iris&#x27;s headphones Yellow. Iris is reading Breaking. Again", art)
 
     OPENING = [HI, "*1* *update* shipped this week", "*22* *commits* this week", "*50* *stars* so far. i clap for every one"]
 
     def play(self, move, day=1, night=False):
-        lines = world.lines(move, self.OPENING, ["a", "b"], [[str(i), ""] for i in range(10)])
+        lines = world.lines(move, self.OPENING, "a", [[str(i), ""] for i in range(10)])
         return iris.play(move, random.Random(day), lines, night)
 
     def test_the_moves_follow_the_words(self):

@@ -187,19 +187,17 @@ APPLAUSE = dict(seconds=3, clap=True, lift=[(0, 0), (.3, 0)] + [(.4 + i * .21, 6
                 roll=[(0, 0), (.6, -3), (1.4, 3), (2.2, -3), (2.8, 0), (3, 0)], smile=[(.3, 2.8)])
 
 
-def beat(seconds=4, lift=5):
-    return [(i / 2, lift * (i % 2)) for i in range(seconds * 2 + 1)]
+def beat(lift=5):
+    return [(i / 2, lift * (i % 2)) for i in range(9)]
 
 
 def both(keys):
     return dict(left=keys, right=mirror(keys))
 
 
-# what it takes to change from one thing to the next. the headphones and the newspaper move with these: see props
-PUT_ON, TAKE_OFF = dict(seconds=1.5), dict(seconds=1.5)   # the hands do this in grooving
+# what it takes to change from one thing to the next. the newspaper moves with these: see props
 PICK_UP = dict(seconds=1.2, **both([(0, 0, 0, 0), (.5, 28, 34, 0), (1.2, 28, -8, 0)]))
 PUT_DOWN = dict(seconds=1.2, **both([(0, 0, 0, 0), (.7, 0, 42, 0), (1.2, -28, 8, 0)]))
-SHORT = dict(seconds=3, lift=beat(3), roll=[(0, 0), (.5, -4), (1, 0), (1.5, 4), (2, 0), (2.5, -4), (3, 0)], stretch=[(0, 1)] + [(i / 2, 1.02 if i % 2 else .97) for i in range(1, 6)] + [(3, 1)])
 # with music, every one of them stays on the beat
 STEPS_TO = {
     "beat": dict(seconds=4, turn=[(0, 0), (1, 9), (3, -9), (4, 0)], lift=beat(), roll=[(0, 0), (.5, -5), (1, 0), (1.5, 5), (2, 0), (2.5, -5), (3, 0), (3.5, 5), (4, 0)],
@@ -215,11 +213,11 @@ STEPS_TO = {
 # "chin" is for listening closely: one hand on the headphones, and the other keeps time
 GRIP = 83, 4, 0, 1
 HANDS_TO = {"beat": (84, 37, 5, 8), "wide": (86, 34, 7, 6), "around": (83, 38, 6, 6), "chin": (85, 36, 4, 10), "air": (82, -50, 9, 5), "spin": (87, 24, 5, 5)}
-LIFTED = 26   # how far up the headphones come from
+LIFTED, HANDLING = 26, 1.5   # how far up the headphones come from, and the time that takes
 
 
 def grooving(start, end, bars, homes, pace, soft, closely, dice):
-    """What both hands do from the first song to the last: (second, across, down, tilt), and the swing on top of it.
+    """What both hands do during the song: (second, across, down, tilt), and the swing on top of it.
 
     The hands go from place to place, and never stop on the way there: sideways and up and down are two swings of
     their own, one twice as fast as the other, so together they draw loose curves. They come a moment after the body.
@@ -242,8 +240,8 @@ def grooving(start, end, bars, homes, pace, soft, closely, dice):
         places.append(keys)
         across, down, beats = [(begin, 0, 0)], [(begin, 0)], int((over - begin) / pace) + 2
         for n in range(beats * 2):
-            when = start + 1.5 + (n * .5 + .7 + .06 * i) * pace   # up a moment after the body
-            aside = start + 1.5 + (n + .75 + .06 * i) * pace      # and to the side it leans to
+            when = start + HANDLING + (n * .5 + .7 + .06 * i) * pace   # up a moment after the body
+            aside = start + HANDLING + (n + .75 + .06 * i) * pace      # and to the side it leans to
             for at_, keep in ((when, down), (aside, across)):
                 if begin + .3 < at_ < over - .3:
                     _, _, wide, high = next(spot for since, spot in reversed([(0, GRIP), *spots]) if since <= at_)
@@ -326,21 +324,17 @@ def play(name, dice, lines, night=False):
     def listen(start, end):
         """On with the headphones, a dance, and off again."""
         out["songs"].append((start, end))
-        first, homes, bars = start, [channels[one][-1][1:] for one in ("left", "right")], []
-        now, end, bar = do(PUT_ON, start), end - TAKE_OFF["seconds"], 7 if night else 4
-        while end - now >= bar:
+        homes, bars = [channels[one][-1][1:] for one in ("left", "right")], []
+        now, bar = start + HANDLING, 7 if night else 4
+        while end - HANDLING - now >= bar:
             step = dance.pop(0)
             dance.append(step)
             bars.append((now, step))
             if round((now - start) / bar) % 2 == 0:   # notes come up now and then
                 pop(NOTE, now, 4)
             now = do(slower(STEPS_TO[step], 1.75, .5) if night else STEPS_TO[step], now)
-        if end - now > 2:
-            bars.append((now, "beat"))
-            now = do(slower(SHORT, (end - now) / 3, .5 if night else 1), now)
-        do(TAKE_OFF, end)
         spots = [(x, y) for x, y, _ in main["hands"]]
-        places, swings = grooving(first, end + TAKE_OFF["seconds"], bars, [(x + home[0], y + home[1], home[2]) for (x, y), home in zip(spots, homes)],
+        places, swings = grooving(start, end, bars, [(x + home[0], y + home[1], home[2]) for (x, y), home in zip(spots, homes)],
                                   1.75 if night else 1, .6 if night else 1, 1 if main.get("thumb") else dice.randrange(2), dice)
         for one, (x, y), keys, swing_ in zip(("left", "right"), spots, places, swings):
             channels[one] += [(t, across - x, down - y, tilt) for t, across, down, tilt in keys]
@@ -351,7 +345,7 @@ def play(name, dice, lines, night=False):
         out["papers"].append((start, end))
         out["headlines"] += times
         do(PICK_UP, start)
-        for i, (at_, lasts) in enumerate(times):
+        for i, (at_, _) in enumerate(times):
             if i % 2:
                 part = small(4, True)
                 do(dict(part, left=None, right=None, pop=None, turn=[(t, v * .5) for t, v in part.get("turn", [(0, 0)])], roll=[(t, v * .6) for t, v in part.get("roll", [(0, 0)])]), at_ + 1.2)
@@ -362,7 +356,7 @@ def play(name, dice, lines, night=False):
         cue, end = line["cue"], start + line["lasts"]
         now = max(now, start)
         if cue in ("music", "news"):
-            if not i or lines[i - 1]["cue"] != cue:   # all of its songs or headlines in one go
+            if not i or lines[i - 1]["cue"] != cue:   # all of its headlines in one go
                 times, at_ = [], start
                 for one in lines[i:]:
                     if one["cue"] != cue:

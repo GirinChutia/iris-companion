@@ -255,26 +255,23 @@ def read_songs(text):
     return songs
 
 
-def playlist(songs, moments, user, now, most=1):
+def pick(songs, moments, user, now):
     """The song for this card: for something worth a song, or else a usual one. Stars mark the words in color.
 
     Every list is played in an order of its own, on from where the last card stopped. So a song only comes back when
     the others have had their turn.
     """
     if not any(songs.values()):
-        return playlist(read_songs(SONGS), moments, user, now, most)
+        return pick(read_songs(SONGS), moments, user, now)
     evening = now - dt.timedelta(hours=5)   # a night belongs to the day before it
     card = evening.toordinal() * 2 + (now.hour < 5) if "night" in moments else now.toordinal() * 3 + max(0, now.hour - 5) // 6
-
-    found = []
     for moment in (*moments, "quiet"):
-        order, room = list(dict.fromkeys(songs.get(moment, []))), most - len(found)
-        random.Random("%s %s" % (user.lower(), moment)).shuffle(order)
-        many = min(len(order), room if moment in ("night", "quiet") else min(room, 1))
-        start = card * (most if moment in ("night", "quiet") else 1)
-        turn = [order[(start + i) % len(order)] for i in range(len(order))]
-        found += [one for one in turn if one not in found][:many]
-    return [" ".join("*%s*" % word for word in title.replace("*", "").split()) + (" by " + artist.replace("*", "") if artist else "") for title, artist in found]
+        order = list(dict.fromkeys(songs.get(moment, [])))
+        if order:
+            random.Random("%s %s" % (user.lower(), moment)).shuffle(order)
+            title, artist = order[card % len(order)]
+            return " ".join("*%s*" % word for word in title.replace("*", "").split()) + (" by " + artist.replace("*", "") if artist else "")
+    return ""
 
 # ---------------------------------------------------------------- what to say
 
@@ -338,12 +335,12 @@ def fresh(name):
     return "Fresh from %s's GitHub" % first if first and plain(first) == first and len(first) <= LONGEST_NAME else "Fresh from GitHub"
 
 
-def lines(move, said, songs=(), paper=(), water=True, name=""):
+def lines(move, said, song="", paper=(), water=True, name=""):
     """The whole round, line by line: hi and your numbers, the plant, a song and the news. iris.play acts it out."""
     said, stories = said[:4], [title for title, _ in paper][:STORIES]
     out = [dict(say=one, label=fresh(name) if i else "", cue=cue, lasts=min(EACH, OPENING / len(said))) for i, (one, cue) in enumerate(zip(said, cues(move, said)))]
     out += [dict(say="", label="", cue="water", lasts=WATERING)] * water   # no words: there is something to see
-    out += [dict(say=one, label="In Iris's headphones", cue="music", lasts=MUSIC / len(songs)) for one in songs]
+    out += [dict(say=song, label="In Iris's headphones", cue="music", lasts=MUSIC)] * bool(song)
     return out + [dict(say=one, label="Iris is reading", cue="news", lasts=READING / len(stories)) for one in stories]
 
 
@@ -377,5 +374,5 @@ def react(found, user, stars, holidays, now, paper=(), songs=None, name=""):
     lately = [one for one in seen if one[0] > stamp(now - SAME_DAY)]
     moments = ["night"] if night else [moment for moment, fits in (
         ("bug", any(one[3] for one in lately)), ("star", any(one[1] == "joyful" for one in lately)), ("weekend", now.weekday() > 4)) if fits]
-    tunes = playlist(songs or {}, moments, user, now)
-    return dict(move=move, lines=lines(move, said, tunes, paper, name=name), night=night, bug=bug)
+    song = pick(songs or {}, moments, user, now)
+    return dict(move=move, lines=lines(move, said, song, paper, name=name), night=night, bug=bug)

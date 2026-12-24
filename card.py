@@ -225,7 +225,7 @@ def main():
     args.add_argument("--move", choices=iris.MOVES, help="try a move, without asking GitHub")
     args.add_argument("--say", nargs="+", default=["hi, i'm *Iris!*"], help="what Iris says with --move. *Stars* mark words in color")
     args.add_argument("--water", action="store_true", help="with --move: it waters the plant")
-    args.add_argument("--song", nargs="+", default=[], help='with --move: songs, like "*Yellow* by Coldplay"')
+    args.add_argument("--song", default="", help='with --move: a song, like "*Yellow* by Coldplay"')
     args.add_argument("--headline", nargs="+", default=[], help="with --move: headlines for the newspaper")
     args.add_argument("--night", action="store_true", help="with --move: it listens with its eyes closed")
     args.add_argument("--bug", action="store_true", help="with --move: a ladybug")
