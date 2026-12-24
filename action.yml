@@ -21,14 +21,26 @@ inputs:
   color:
     description: oat latte, lavender, peach, sage, misty blue or dusty rose.
     default: oat latte
+  flower:
+    description: pink, violet, blue, gold, coral or white, your own color like "#3572A5", or language for the color of the one you use most.
+    default: pink
   timezone:
-    description: Where you are, like "Asia/Kolkata", so that holidays start on time.
+    description: Where you are, like "Asia/Kolkata", so that Iris reads in your morning and sleeps at your night.
     default: UTC
   holidays:
     description: The days you celebrate, one per line, like "01-14 happy pongal!" or "2027-10-29 happy diwali!".
     default: |
       12-31 happy new year!
       01-01 happy new year!
+  songs:
+    description: 'What Iris listens to, one per line, like "night: O Sanam by Lucky Ali". The moments are quiet, night, weekend, bug and star.'
+    default: ""
+  news:
+    description: on, and Iris reads the front page of Hacker News in the morning.
+    default: "off"
+  skip:
+    description: Words that keep a headline out, with commas between them, like "layoffs, lawsuit".
+    default: ""
   user:
     description: Whose public activity to follow.
     default: ${{ github.repository_owner }}
@@ -51,20 +63,25 @@ runs:
         IRIS_ROLE: ${{ inputs.role }}
         IRIS_FIELDS: ${{ inputs.fields }}
         IRIS_COLOR: ${{ inputs.color }}
+        IRIS_FLOWER: ${{ inputs.flower }}
         IRIS_TIMEZONE: ${{ inputs.timezone }}
         IRIS_HOLIDAYS: ${{ inputs.holidays }}
+        IRIS_SONGS: ${{ inputs.songs }}
+        IRIS_NEWS: ${{ inputs.news }}
+        IRIS_SKIP: ${{ inputs.skip }}
         IRIS_USER: ${{ inputs.user }}
         IRIS_PATH: ${{ inputs.path }}
       run: |
         python3 "$GITHUB_ACTION_PATH/card.py" --user="$IRIS_USER" --name="$IRIS_NAME" --nickname="$IRIS_NICKNAME" \
-          --role="$IRIS_ROLE" --fields="$IRIS_FIELDS" --color="$IRIS_COLOR" --timezone="$IRIS_TIMEZONE" \
-          --holidays="$IRIS_HOLIDAYS" --out="$IRIS_PATH"
+          --role="$IRIS_ROLE" --fields="$IRIS_FIELDS" --color="$IRIS_COLOR" --flower="$IRIS_FLOWER" --timezone="$IRIS_TIMEZONE" \
+          --holidays="$IRIS_HOLIDAYS" --songs="$IRIS_SONGS" --news="$IRIS_NEWS" --skip="$IRIS_SKIP" --out="$IRIS_PATH"
     - name: Save Iris if anything changed
       shell: bash
       env:
         IRIS_PATH: ${{ inputs.path }}
       run: |
         files=("$IRIS_PATH/dark.svg" "$IRIS_PATH/light.svg" "$IRIS_PATH/stars.json")
+        for file in "$IRIS_PATH/news.md" README.md; do if [ -f "$file" ]; then files+=("$file"); fi; done
         git add -- "${files[@]}"
         if git diff --cached --quiet -- "${files[@]}"; then echo "nothing new"; exit 0; fi
         git config user.name "github-actions[bot]"

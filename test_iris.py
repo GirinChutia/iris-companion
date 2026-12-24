@@ -1,13 +1,18 @@
 """python3 -m unittest"""
 import datetime as dt
+import math
+import random
 import unittest
 import xml.dom.minidom
 
 import card
 import iris
+import news
+import room
+import visitor
 import world
 
-NOW = dt.datetime(2027, 2, 10, 12, tzinfo=dt.timezone.utc)
+NOW = dt.datetime(2027, 2, 10, 14, tzinfo=dt.timezone.utc)   # an afternoon for watering
 PUBLIC = {"name": "app", "isPrivate": False, "owner": {"login": "me"}}
 
 
@@ -16,45 +21,115 @@ def ago(hours):
 
 
 def found(pulls=(), repos=(), stars=0, commits=0):
-    return {"contributionsCollection": {"totalCommitContributions": commits},
-            "pullRequests": {"nodes": [{"mergedAt": ago(h), "baseRepository": repo} for h, repo in pulls]},
+    return {"contributionsCollection": {"totalCommitContributions": commits, "commitContributionsByRepository": [
+                {"contributions": {"nodes": [{"occurredAt": ago(24 * back), "commitCount": commits // 2} for back in (0, 2)]}}]},
+            "pullRequests": {"nodes": [{"mergedAt": ago(h), "baseRepository": repo, "title": "add a page", "labels": {"nodes": []}} for h, repo in pulls]},
             "newest": {"nodes": [{"name": name, "createdAt": ago(h)} for name, h in repos]},
-            "starred": {"nodes": [{"name": "app", "stargazerCount": stars}]}}
+            "starred": {"nodes": [{"name": "app", "stargazerCount": stars, "primaryLanguage": {"color": "#3572A5"}}]}}
 
 
-def react(memory=None, holidays=None, now=NOW, **seen):
-    return world.react(found(**seen), "Me", "Ada", memory or {}, holidays or {}, now)
+def react(memory=None, holidays=None, now=NOW, paper=(), songs=None, **seen):
+    return world.react(found(**seen), "Me", "Ada", memory or {}, holidays or {}, now, paper, songs)
+
+
+def does(*args, **kwargs):
+    scene = react(*args, **kwargs)
+    return scene["move"], scene["say"]
 
 
 class Reactions(unittest.TestCase):
-    def test_an_ordinary_day(self):
-        self.assertEqual(react(), ("chill", ["hi, i'm Iris."]))
+    def test_an_ordinary_afternoon(self):
+        self.assertEqual(does(), ("chill", ["hi, i'm *Iris.*"]))
 
-    def test_a_merge_is_news_for_three_days(self):
-        self.assertEqual(react(pulls=[(71, PUBLIC)]), ("confident", ["Ada shipped an update!"]))
-        self.assertEqual(react(pulls=[(73, PUBLIC)])[0], "chill")
+    def test_your_news_stays_for_two_cards(self):
+        self.assertEqual(does(pulls=[(11, PUBLIC)]), ("confident", ["Ada *shipped* an update!"]))
+        self.assertEqual(does(pulls=[(13, PUBLIC)])[0], "chill")
 
     def test_private_deleted_and_profile_repositories_say_nothing(self):
         for repo in (dict(PUBLIC, isPrivate=True), None, dict(PUBLIC, name="me")):
-            self.assertEqual(react(pulls=[(5, repo)])[0], "chill")
-        self.assertEqual(react(repos=[("ME", 5)])[0], "chill")
+            self.assertEqual(does(pulls=[(5, repo)])[0], "chill")
+        self.assertEqual(does(repos=[("ME", 5)])[0], "chill")
 
     def test_the_latest_news_wins(self):
-        self.assertEqual(react(pulls=[(5, PUBLIC)], repos=[("new", 2)]), ("excited", ["Ada started a new project!"]))
-        self.assertEqual(react({"latest": ago(1), "name": "octocat"}, pulls=[(5, PUBLIC)]), ("joyful", ["thanks for the star, octocat!"]))
+        self.assertEqual(does(pulls=[(5, PUBLIC)], repos=[("new", 2)]), ("excited", ["Ada started a *new* project!"]))
+        self.assertEqual(does({"latest": ago(1), "name": "octocat"}, pulls=[(5, PUBLIC)]), ("joyful", ["thanks for the *star*, octocat!"]))
+
+    def test_a_bug_fix_is_told_apart(self):
+        for title, labels, bug in (("Fix the login", [], True), ("add a prefix", [], False), ("tidy up", ["bug"], True), ("debugging notes", [], False)):
+            self.assertEqual(world.is_bug({"title": title, "labels": {"nodes": [{"name": name} for name in labels]}}), bug, title)
 
     def test_only_good_numbers(self):
-        self.assertEqual(react(commits=22, stars=1234)[1][1:], ["22 commits this week.", "1,234 stars on Ada's projects."])
-        self.assertEqual(react(commits=4, stars=9)[1][1:], [])
+        self.assertEqual(does(commits=22, stars=1234)[1][1:], ["22 commits this week", "1,234 stars on Ada's projects"])
+        self.assertEqual(does(commits=4, stars=9)[1][1:], [])
+
+    def test_your_numbers_come_up_all_day(self):
+        paper, both = [["Story %d" % i, "https://a.b"] for i in range(10)], ["22 commits this week", "50 stars on Ada's projects"]
+        at = lambda hour, **seen: react(now=NOW.replace(hour=hour), paper=paper, songs={"quiet": [("Yellow", "")]}, **seen)
+        news = at(8, commits=22, stars=50)
+        self.assertEqual([i for i, one in enumerate(news["say"]) if one in both], [4, 8, 12])
+        self.assertEqual([one for one in news["say"] if one not in both], [title for title, _ in paper])
+        self.assertEqual([label == "Ada on GitHub" for label in news["label"]], [one in both for one in news["say"]])
+        for hour in (2, 19, 23):
+            self.assertEqual(at(hour, commits=22, stars=50)["say"], ["*Yellow*", both[0], "*Yellow*", both[1]])
+            self.assertEqual(at(hour, commits=22)["say"], ["*Yellow*", both[0]])
+            self.assertEqual(at(hour, commits=4)["say"], ["*Yellow*"])
+        self.assertEqual(at(14, commits=22, stars=50)["say"][1:], both)
+        self.assertEqual(react(commits=22, stars=50, pulls=[(5, PUBLIC)])["say"][1:], both)
+
+    def test_a_day(self):
+        paper, songs = [["A headline", "https://a.b"]], world.read_songs("quiet: Tanha Dil by Shaan\nnight: O Sanam by Lucky Ali\nbug: Fix You by Coldplay")
+        at = lambda hour, **seen: does(now=NOW.replace(hour=hour), paper=paper, songs=songs, **seen)
+        self.assertEqual(at(8), ("news", ["A headline"]))
+        self.assertEqual(at(13)[0], "chill")
+        self.assertEqual(at(19), ("music", ["*Tanha* *Dil* by Shaan"]))
+        self.assertEqual([at(hour) for hour in (23, 2)], [("night", ["*O* *Sanam* by Lucky Ali"])] * 2)
+        self.assertEqual(does(now=NOW.replace(hour=8))[0], "chill")   # without a newspaper, the plant gets the morning too
+
+    def test_songs(self):
+        self.assertEqual(world.read_songs(" night: Stand by Me by Ben E. King \nquiet: Humming"), {"night": [("Stand by Me", "Ben E. King")], "quiet": [("Humming", "")]})
+        self.assertRaises(SystemExit, world.read_songs, "dinner: Yellow by Coldplay")
+        for moment in world.MOMENTS:
+            self.assertIn(" by ", world.song({}, [moment], random.Random(1)))
+        self.assertEqual(world.song({"quiet": [("Mine", "Me")]}, ["star"], random.Random(1)), "*Mine* by Me")
 
     def test_holidays(self):
         days = world.read_holidays("  01-14 happy pongal!\n\n2027-10-29 happy diwali!\n")
-        on = lambda date: react(holidays=days, now=dt.datetime.fromisoformat(date + "T12:00:00+05:30"), commits=22)
-        self.assertEqual(on("2027-01-14"), ("joyful", ["happy pongal!"]))
-        self.assertEqual(on("2029-01-14")[0], "joyful")
-        self.assertEqual(on("2027-10-29")[0], "joyful")
+        on = lambda date: does(holidays=days, now=dt.datetime.fromisoformat(date + "T14:00:00+05:30"))
+        self.assertEqual(on("2027-01-14"), ("party", ["happy pongal!"]))
+        self.assertEqual(on("2029-01-14")[0], "party")
+        self.assertEqual(on("2027-10-29")[0], "party")
         self.assertEqual(on("2028-10-29")[0], "chill")
         self.assertRaises(SystemExit, world.read_holidays, "pongal")
+
+
+class Newspaper(unittest.TestCase):
+    def read(self, *hits, before=(), skip=()):
+        return world.headlines(list(before), skip, lambda _: {"hits": [dict(title=title, url=url, points=points) for title, url, points in hits]})
+
+    def test_only_popular_stories_with_a_link(self):
+        good = "Show HN: A clock\u2019s <face>", "https://a.b/c?d=1&e=2", 90
+        paper = self.read(good, ("Ask HN: Why?", "https://a.b", 900), ("Quiet", "https://a.b", 3), ("No link", None, 90), ("Trick", "javascript:alert(1)", 90), ("Big layoffs", "https://a.b", 90), skip=["layoffs"])
+        self.assertEqual(paper, [["A clock's <face>", good[1]]])
+
+    def test_ten_at_most(self):
+        self.assertEqual(len(self.read(*[("Story %d" % i, "https://a.b/%d" % i, 90) for i in range(30)])), 10)
+
+    def test_without_an_answer_it_keeps_the_old_paper(self):
+        def broken(_):
+            raise OSError("no answer")
+        self.assertEqual(world.headlines([["Old", "https://a.b"]], (), broken), [["Old", "https://a.b"]])
+        self.assertEqual(self.read(before=[["Old", "https://a.b"]]), [["Old", "https://a.b"]])
+
+    def test_the_readme_only_changes_between_the_markers(self):
+        paper = [["A <b> & \\1", 'https://www.a.b/"x']]
+        readme = "# me\r\n" + news.START + "old" + news.END + "\r\nbye"
+        listed = news.place(readme, paper)
+        self.assertTrue(listed.startswith("# me\r\n" + news.START) and listed.endswith(news.END + "\r\nbye"))
+        self.assertIn('<li><a href="https://www.a.b/&quot;x">A &lt;b&gt; &amp; \\1</a> <sub>a.b</sub></li>', listed)
+        self.assertEqual(news.place(listed, paper), listed)
+        self.assertEqual(news.place(listed, []), "# me\r\n" + news.START + "\n" + news.END + "\r\nbye")
+        for untouched in ("no markers", news.END + news.START, news.START * 2 + news.END):
+            self.assertEqual(news.place(untouched, paper), untouched)
 
 
 class Stars(unittest.TestCase):
@@ -83,7 +158,60 @@ class Stars(unittest.TestCase):
 
     def test_a_star_taken_back_or_old_ends_the_thank_you(self):
         self.assertEqual(self.count(28, {"counts": {"app": 29}, "latest": ago(5), "repos": ["app"]}), {})
-        self.assertEqual(self.count(29, {"counts": {"app": 29}, "latest": ago(80), "repos": ["app"]}), {})
+        self.assertEqual(self.count(29, {"counts": {"app": 29}, "latest": ago(25), "repos": ["app"]}), {})
+
+
+class Plant(unittest.TestCase):
+    def water(self, before, *days):
+        nodes = [{"occurredAt": day + "T08:00:00Z"} for day in days]
+        seen = {"contributionsCollection": {"commitContributionsByRepository": [{"contributions": {"nodes": nodes}}, {"contributions": {"nodes": nodes[:1]}}]}}
+        return world.water(seen, before, NOW.date())
+
+    def test_it_starts_as_a_seed(self):
+        self.assertEqual(self.water(None, "2027-02-08", "2027-02-09"), {"waterings": 1, "last": "2027-02-10"})
+
+    def test_a_day_with_commits_counts_once(self):
+        first = self.water({"waterings": 1, "last": "2027-02-07"}, "2027-02-07", "2027-02-08", "2027-02-10")
+        self.assertEqual(first, {"waterings": 3, "last": "2027-02-10"})
+        self.assertEqual(self.water(first, "2027-02-08", "2027-02-10"), first)
+
+    def test_a_quiet_week_changes_nothing(self):
+        self.assertEqual(self.water({"waterings": 4, "last": "2027-01-01"}), {"waterings": 4, "last": "2027-01-01"})
+
+    def test_it_blooms_and_then_starts_again(self):
+        steps = [room.plant(n, False) for n in range(1, 12)]
+        self.assertEqual(len(set(steps[:6])), 6)
+        self.assertEqual(set(steps[5:10]), {steps[5]})
+        self.assertEqual(steps[10], steps[0])
+
+
+class Butterfly(unittest.TestCase):
+    def flights(self, name, dice):
+        letters = visitor.seats(name, 44, 142, 50, dice)
+        return letters, visitor.routes(room.perch(dice.randrange(1, 11)), (628, 22.5), letters)
+
+    def test_it_never_flies_backwards(self):
+        for seed in range(60):
+            dice = random.Random(seed)
+            for points, from_rest, to_rest, low, *_ in self.flights(("Ada Lovelace", "Bo", "Girin", "Alexandria M")[seed % 4], dice)[1]:
+                spots, way = visitor.fly(points, 0, 6, from_rest, to_rest, low, dice)
+                for a, b in zip(spots, spots[1:]):
+                    self.assertGreaterEqual((b[1] - a[1]) * way, -1e-6)
+                for a, (_, _, _, lean), b in zip(spots, spots[2:], spots[4:]):   # the nose points where it goes
+                    turn = math.degrees(math.atan2(b[2] - a[2], abs(b[1] - a[1]) + 1e-6)) - lean
+                    self.assertLess(abs(turn), 45)
+
+    def test_it_hops_to_another_word(self):
+        for seed in range(40):
+            letters, _ = self.flights("Ada Lovelace", random.Random(seed))
+            self.assertEqual(len(letters), 4)
+            for a, b in (letters[:2], letters[2:]):
+                self.assertNotEqual(a[0] > 3, b[0] > 3)
+
+    def test_every_name_has_a_way(self):
+        for name in ("", "V", "Bo", "\u0905\u0926\u093f\u0924\u093f", "x" * 80):
+            letters, flights = card.title(name, 142, "#000000", random.Random(1))[1], None
+            self.assertGreaterEqual(len(visitor.routes((528, 171), (628, 22), letters)), 4)
 
 
 class Drawing(unittest.TestCase):
@@ -96,11 +224,41 @@ class Drawing(unittest.TestCase):
             iris.wear(color)
             for move in iris.MOVES:
                 for theme in card.THEMES:
-                    xml.dom.minidom.parseString(card.card(theme, me, move, ["it's <me> & you", "two"]))
+                    xml.dom.minidom.parseString(card.card(theme, me, dict(move=move, say=["it's *<me>* & you", "two"], label="so", bug=True), flower="#3572A5"))
+        for waterings in range(1, 12):
+            xml.dom.minidom.parseString(card.card("dark", me, dict(move="chill", say=["hi"]), waterings))
+
+    def test_a_label_changes_with_what_it_is_about(self):
+        me = {"name": "Ada", "role": "", "fields": ""}
+        art = card.card("light", me, dict(move="news", say=["one", "two", "22 commits this week"], label=["Iris is reading"] * 2 + ["Ada on GitHub"]))
+        xml.dom.minidom.parseString(art)
+        self.assertEqual([art.count(">%s</text>" % label) for label in ("Iris is reading", "Ada on GitHub")], [1, 1])
+        self.assertIn("Iris is reading one. two. Ada on GitHub 22 commits this week", art)
+
+    def test_iris_walks_as_far_as_the_plant_and_comes_home(self):
+        for move in iris.MOVES.values():
+            across = [x for _, x in move.get("across", [(0, 0)])]
+            self.assertEqual([across[0], across[-1]], [0, 0])
+            self.assertTrue(all(-66 <= x <= 0 for x in across))
 
     def test_other_alphabets_get_another_font(self):
-        self.assertIn("Bricolage", card.typeface("Ada Lovelace"))
-        self.assertNotIn("Bricolage", card.typeface("Zoë"))
+        self.assertIn("Bricolage", card.typeface("Ada Lovelace", "hi"))
+        self.assertNotIn("Bricolage", card.typeface("Zo\u00eb", "hi"))
+        self.assertNotIn("Geist", card.typeface("Ada Lovelace", "\u0928\u092e\u0938\u094d\u0924\u0947"))
+
+    def test_the_butterfly_only_lights_up_a_dark_card(self):
+        me = {"name": "Ada Lovelace", "role": "", "fields": ""}
+        self.assertEqual(['id="shine"' in card.card(theme, me, dict(move="news", say=["hi"])) for theme in ("light", "dark")], [False, True])
+
+    def test_every_flower_has_a_color(self):
+        for color in (*room.FLOWERS.values(), None):
+            xml.dom.minidom.parseString(room.defs("dark", color).replace("<defs>", '<svg xmlns="http://www.w3.org/2000/svg">').replace("</defs>", "</svg>"))
+
+    def test_the_same_day_draws_the_same_card(self):
+        me, scene = {"name": "Ada Lovelace", "role": "", "fields": ""}, dict(move="chill", say=["hi"])
+        draw = lambda day: card.card("light", me, scene, seed="me " + day)
+        self.assertEqual(draw("2027-01-01"), draw("2027-01-01"))
+        self.assertNotEqual(draw("2027-01-01"), draw("2027-01-02"))
 
 
 if __name__ == "__main__":

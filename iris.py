@@ -1,4 +1,4 @@
-"""Iris, the small screen-faced companion on the card, and its four moves.
+"""Iris, the small screen-faced companion on the card, and its moves.
 
 An SVG in a README can't run 3D or scripts, so the body is a stack of thin slices. Each slice
 knows its depth, and the keyframes worked out here shift and narrow it the way a turn would.
@@ -6,79 +6,165 @@ With animation off, every move rests in a pose that still makes sense.
 """
 from math import cos, radians, sin, sqrt
 
-# shell light, middle and dark, screen top and bottom, face, cheeks, feet, and the glow on a dark and a light card
+# shell light, middle and dark, screen top and bottom, face, cheeks, hands and feet,
+# and the light around it: beside Iris on a dark and a light card, then in the corner of each
 COLORS = {
-    "oat latte": "#f6e9d5 #e2c9a6 #bd9a73 #4a352b #2f211b #ffeccf #f79a7e #a07f5c #6a4d36 #f0dcbd",
-    "lavender": "#d6ccfb #b3a3ee #8b79cf #3a3058 #251d3d #ffeedb #ff9d95 #7565b5 #4a3f7d #d9cffb",
-    "peach": "#ffdcc4 #f8b594 #d98a69 #4b2f33 #321e24 #fff0dc #ff8f80 #bf7557 #7a4636 #ffd9c2",
-    "sage": "#d8e6cb #afc79d #83a072 #2f3d33 #1d2821 #fdf3d7 #f5a58c #6f8b60 #40553c #d3e4c5",
-    "misty blue": "#d3e2f3 #a6c1e0 #7996bd #2c3a52 #1b2538 #fff0da #ff9f95 #6683aa #3a5075 #cfe0f4",
-    "dusty rose": "#f8d6da #e5a9b3 #bd7d8b #452c3b #2d1b27 #ffeedd #ff8f93 #a56877 #6d3f50 #f7d3d9",
+    "oat latte": "#f6e9d5 #e2c9a6 #bd9a73 #4a352b #2f211b #ffeccf #f79a7e #ee8a68 #d9795a #ffc2a3 #c9689a #f7a9bd",
+    "lavender": "#d6ccfb #b3a3ee #8b79cf #3a3058 #251d3d #ffeedb #ff9d95 #f4a05f #b3a3ee #b3a3ee #f4a05f #f4a05f",
+    "peach": "#ffdcc4 #f8b594 #d98a69 #4b2f33 #321e24 #fff0dc #ff8f80 #5fa39b #f8b594 #f8b594 #5fa39b #5fa39b",
+    "sage": "#d8e6cb #afc79d #83a072 #2f3d33 #1d2821 #fdf3d7 #f5a58c #ef9270 #afc79d #afc79d #ef9270 #ef9270",
+    "misty blue": "#d3e2f3 #a6c1e0 #7996bd #2c3a52 #1b2538 #fff0da #ff9f95 #f2a05e #a6c1e0 #a6c1e0 #f2a05e #f2a05e",
+    "dusty rose": "#f8d6da #e5a9b3 #bd7d8b #452c3b #2d1b27 #ffeedd #ff8f93 #6d8fcf #e5a9b3 #e5a9b3 #6d8fcf #6d8fcf",
 }
 
 
 def wear(color):
     """Pick the color everything below is drawn in."""
-    global LIGHT, MID, DARK, SCREEN, FACE, BLUSH, FEET, GLOW
-    LIGHT, MID, DARK, top, bottom, FACE, BLUSH, FEET, dark, light = COLORS[color].split()
+    global LIGHT, MID, DARK, SCREEN, FACE, BLUSH, LIMBS, GLOW, CORNER
+    LIGHT, MID, DARK, top, bottom, FACE, BLUSH, LIMBS, *light = COLORS[color].split()
     SCREEN = top, bottom
-    GLOW = {"dark": dark, "light": light}
+    GLOW, CORNER = dict(zip(("dark", "light"), light)), dict(zip(("dark", "light"), light[2:]))
 
 
 wear("oat latte")
 CONFETTI = "#f2a672", "#ffd46a", "#8fb3d9", "#f79a9a", "#a9c99a"
+SIGNS = "#f2704f", "#3fae87", "#9b76ee"                                     # the three signs that pop up beside it
+CHECK, PLUS, STAR = "M-14 1L-4 11L15-12", "M0-14V14M-14 0H14", "M0-15V15M-13-7.5L13 7.5M-13 7.5L13-7.5"
+NOTE = "M-7 11V-10L11-14V7M-11 12h.1M7 8h.1"
 DEPTH, SLICES = 34, 21     # half the body's depth, and how many slices make it
 
-# ---------------------------------------------------------------- the four moves
+
+def mirror(keys):
+    return [(t, -x, y, -tilt) for t, x, y, tilt in keys]
+
+
+def waving(t):
+    """Up in an arc, side to side twice, and down again."""
+    return [(t, 0, 0, 0), (t + .35, -15, -30, -34), (t + .7, -8, -66, -4), (t + 1.05, -20, -54, -28), (t + 1.4, -6, -67, 2),
+            (t + 1.75, -20, -54, -28), (t + 2.1, -6, -67, 2), (t + 2.5, -15, -30, -34), (t + 2.95, 0, 0, 0)]
+
+
+STEP, STEPS = .33, 8
+
+
+def stroll(start, here, there):
+    return [(start + STEP * i, here + (there - here) * i / STEPS) for i in range(1, STEPS + 1)]
+
+
+def bob(start, high, low=None):
+    """One bounce for every step, or a sway from side to side when low is given."""
+    keys = [(start, 0)]
+    for i in range(STEPS):
+        keys += [(start + STEP * (i + .5), high if low is None or i % 2 else low)] + ([(start + STEP * (i + 1), 0)] if low is None else [])
+    return keys if low is None else keys + [(start + STEP * STEPS, 0)]
+
+
+def swing(start, side):
+    return [(start + STEP * (i + .5), 7 * (side if i % 2 else -side), -4, 10 * (side if i % 2 else -side)) for i in range(STEPS)] + [(start + STEP * STEPS + .1, 0, 0, 0)]
+
+
+CHEER = [(0, 0, 0, 0), (.22, 4, 18, 8), (.45, -6, -16, -14), (.67, 2, 12, 6), (.85, -6, -16, -14), (1.07, 4, 14, 8), (1.5, 10, 48, 16), (1.9, -6, -28, -20),
+         (2.4, -2, -8, -6), (2.55, 4, 20, 8), (2.85, -6, -14, -12), (3.2, 0, 2, 0), (3.8, -4, -11, -10), (4.4, 1, 5, 4), (5, -4, -11, -10), (5.6, 1, 5, 4),
+         (6.2, -4, -11, -10), (6.8, 1, 5, 4), (7.4, -4, -11, -10), (8, 0, 0, 0)]
+# under the chin, where it hides nothing, and then a jump
+CLAP = [(2.25, -6, 48, 12), (2.5, 42, 73, 0), (2.7, 66, 75, 0), (2.92, 40, 72, 0), (3.12, 66, 75, 0), (3.34, 40, 72, 0), (3.52, 60, 78, 0),
+        (3.75, 0, 40, 0), (4, -4, -24, -18), (4.5, -2, -12, -10), (4.7, 2, 16, 8), (4.95, -5, -16, -14), (5.25, 0, 4, 2), (5.6, -2, -8, -6), (6, 0, 0, 0)]
+
+# ---------------------------------------------------------------- the moves
 
 # turns, tips and rolls are in degrees, lift is height off the ground: lists of (second, value).
-# hands are (across, down, forward) from the middle of the body. "then" is the second face.
+# waters is for the day Iris looks after its plant: room.py times the water and the growing to it.
+# across is how far Iris is from its spot, and steps are when it sets off.
+# hands are (across, down, forward) from the middle of the body. "then" is the second face. "sign" pops up beside Iris.
+# left and right are where each hand goes from there: (second, across, down, tilt).
 MOVES = {
     "chill": dict(
-        seconds=10, hands=((-78, 36, 18), (78, 36, 18)), blush=.45,
+        seconds=26, hands=((-78, 36, 18), (78, 36, 18)), blush=.45, waters=True,
         face=dict(size=.95, mouth="soft"), then=dict(eyes="happy", mouth="soft"),
-        turn=[(0, 0), (2, -16), (3, -16), (5.2, 14), (6, 14), (7.2, 0), (10, 0)],
-        roll=[(0, 0), (2, -3), (3, -3), (5.2, 3), (6, 3), (7.2, -2), (8.8, -2), (10, 0)],
-        stretch=[(0, 1), (1.7, 1.02), (3.3, 1), (5, 1.02), (6.7, 1), (8.3, 1.02), (10, 1)],
+        across=[(0, 0), (4.9, 0)] + stroll(4.9, 0, -66) + stroll(14, -66, 0) + [(26, 0)],
+        turn=[(0, 0), (1, -14), (3.6, -14), (4.4, 0), (5, -36), (7.6, -36), (8.1, -12), (13.3, -12), (14.1, 36), (16.6, 36), (17.3, 0), (18.3, -12),
+              (21, -12), (22, 0), (23, 12), (24.2, 12), (25.2, 0), (26, 0)],
+        lift=[(0, 0)] + bob(4.9, 3.6) + [(12.6, 0), (12.75, 0), (13, 13), (13.25, 0)] + bob(14, 3.6) + [(26, 0)],
+        roll=[(0, 0)] + bob(4.9, 4.2, -4.2) + [(8.2, 0), (9, -3), (11.6, -3), (12.2, 0)] + bob(14, 4.2, -4.2) + [(26, 0)],
+        stretch=[(0, 1), (2, 1.015), (4.6, 1)] + [(t, 1 + (.03 if y else -.035)) for t, y in bob(4.9, 1)[1:-1]] + [(7.7, 1), (12.5, 1), (12.72, .87), (12.95, 1.08),
+                 (13.25, .9), (13.45, 1.03), (13.65, 1), (14, 1)] + [(t, 1 + (.03 if y else -.035)) for t, y in bob(14, 1)[1:-1]] + [(16.8, 1), (19, 1.015), (22, 1), (24, 1.015), (26, 1)],
+        steps=(4.9, 14),
+        left=[(0, 0, 0, 0)] + waving(1) + [(4.9, 0, 0, 0)] + swing(4.9, 1) + [(7.9, 0, 0, 0), (8.3, 24, 24, 0), (8.5, 24, 24, 0), (9.1, 6, -28, 4), (9.4, 6, -30, -38), (11.3, 6, -30, -38),
+              (11.6, 6, -28, 4), (12.2, 24, 24, 0), (12.4, 24, 24, 0), (12.7, 4, 30, 6), (13, -10, -26, -16), (13.3, 0, 8, 4), (13.7, 0, 0, 0)] + swing(14, 1) + waving(18.2) + [(26, 0, 0, 0)],
+        right=[(0, 0, 0, 0), (4.9, 0, 0, 0)] + swing(4.9, -1) + [(12.5, 0, 0, 0), (12.7, -4, 24, -6), (13, 10, -26, 16), (13.3, 0, 8, -4), (13.7, 0, 0, 0)] + swing(14, -1) + [(26, 0, 0, 0)],
         css="""
-.hand0{animation:wave 10s 1.5s ease-in-out infinite}@keyframes wave{0%,66%,90%,100%{transform:none}72%,82%{transform:translate(-8px,-52px) rotate(-14deg)}77%,86%{transform:translate(-8px,-52px) rotate(12deg)}}
-.first{animation:first 10s 1.5s step-end infinite}@keyframes first{0%,88%{opacity:1}71%{opacity:0}}
-.then{animation:then 10s 1.5s step-end infinite}@keyframes then{0%,88%{opacity:0}71%{opacity:1}}"""),
+.first{animation:first 26s 1.5s step-end infinite}@keyframes first{0%,15%,52%,81%{opacity:1}7%,38.5%,73%{opacity:0}}
+.then{animation:then 26s 1.5s step-end infinite}@keyframes then{0%,15%,52%,81%{opacity:0}7%,38.5%,73%{opacity:1}}
+.held{animation:held 26s 1.5s step-end infinite}@keyframes held{0%,47%{opacity:0}32.3%{opacity:1}}"""),
     "confident": dict(
-        seconds=9, hands=((-88, 2, 20), (66, 30, 38)), blush=.3, thumb=True,
+        seconds=9, hands=((-88, 2, 20), (66, 30, 38)), blush=.3, thumb=True, sign=CHECK,
         face=dict(size=1.08, eyes="wink", mouth="grin", look=(-1, 0)), then=dict(size=1.08, mouth="grin", look=(-1, 0)),
         tip=[(0, 0), (.5, -10), (1.6, 360), (2.2, 360), (2.6, 350), (8, 350), (8.7, 360), (9, 360)],
-        lift=[(0, 0), (.5, 0), (1.05, 46), (1.6, 0), (9, 0)],
+        lift=[(0, 0), (.5, 0), (1.05, 54), (1.6, 0), (9, 0)],
+        left=[(0, 8, 28, 0), (.45, 10, 42, 12), (.8, -4, 6, -20), (1.5, -2, -4, -14), (1.7, 6, 36, 8), (2.1, 8, 28, 0), (2.5, -10, -18, -16), (2.75, -3, -5, 2),
+              (2.95, -6, -10, -5), (5.6, -6, -10, -5), (6, -5, 0, 0), (6.3, -8, -16, -10), (6.6, -6, -10, -5), (8.1, -6, -10, -5), (8.7, 8, 28, 0), (9, 8, 28, 0)],
+        right=[(0, 0, 0, 0), (.45, 4, 10, -8), (.8, 16, -16, 16), (1.5, 14, -20, 12), (1.7, 5, 8, -6), (2.1, 0, 0, 0), (9, 0, 0, 0)],
         roll=[(0, 0), (2.1, 0), (2.6, -4), (4, -4), (4.6, 0), (5.8, 0), (6.2, -4), (6.9, -4), (7.5, 0), (9, 0)],
-        stretch=[(0, 1), (.45, .86), (.7, 1.06), (1.5, 1.02), (1.72, .88), (2.1, 1), (2.6, 1.04), (8, 1.04), (8.7, 1), (9, 1)],
+        stretch=[(0, 1), (.45, .85), (.75, 1.13), (1.4, 1.04), (1.66, .85), (1.92, 1.09), (2.15, .95), (2.4, 1.03), (2.7, 1.02), (8, 1.02),
+                 (8.7, 1), (9, 1)],
         css="""
-.hand0{animation:thumb 9s 1.5s ease-in-out infinite backwards}@keyframes thumb{0%,22%,100%{transform:translate(8px,28px)}28%{transform:translate(-3px,-12px) scale(1.3)}33%,62%,74%,90%{transform:none}68%{transform:translate(-2px,-8px) scale(1.14)}}
 .wake,.blink{animation:none}
 .first{animation:first 9s 1.5s step-end infinite backwards}@keyframes first{0%,42%,76%{opacity:0}27%,66%{opacity:1}}
 .then{animation:then 9s 1.5s step-end infinite backwards}@keyframes then{0%,42%,76%{opacity:1}27%,66%{opacity:0}}"""),
     "joyful": dict(
-        seconds=6, hands=((-82, -26, 40), (82, -26, 40)), blush=.75, confetti=True,
+        seconds=6, hands=((-82, -26, 40), (82, -26, 40)), blush=.75, sign=STAR,
         face=dict(eyes="happy", mouth="open"),
         turn=[(0, 0), (.5, -26), (1, 26), (1.5, -26), (2, 0), (3.6, 0), (4.6, 360), (6, 360)],
         lift=[(0, 0), (.25, 9), (.5, 0), (.75, 9), (1, 0), (1.25, 9), (1.5, 0), (2, 0), (2.35, 5), (2.65, 0), (2.95, 5), (3.3, 0),
               (3.6, 0), (4.1, 32), (4.6, 0), (6, 0)],
         roll=[(0, 0), (.5, -9), (1, 9), (1.5, -9), (2, 0), (4.7, 0), (5.1, 5), (5.5, -5), (6, 0)],
-        stretch=[(0, 1), (3.3, 1), (3.6, .88), (3.85, 1.05), (4.5, 1.03), (4.7, .9), (5, 1), (6, 1)],
-        css="""
-.hand0{animation:clap0 6s 1.5s ease-in-out infinite}.hand1{animation:clap1 6s 1.5s ease-in-out infinite}
-@keyframes clap0{0%,8%,24%,100%{transform:none}16%{transform:translateY(-14px)}34%,44%,54%{transform:translate(68px,58px) rotate(12deg)}39%,49%{transform:translate(42px,54px)}62%{transform:translateY(24px)}68%,88%{transform:translate(-3px,-22px) rotate(-10deg)}78%{transform:translate(-3px,-14px) rotate(12deg)}}
-@keyframes clap1{0%,16%,100%{transform:none}8%,24%{transform:translateY(-14px)}34%,44%,54%{transform:translate(-68px,58px) rotate(-12deg)}39%,49%{transform:translate(-42px,54px)}62%{transform:translateY(24px)}68%,88%{transform:translate(3px,-22px) rotate(10deg)}78%{transform:translate(3px,-14px) rotate(-12deg)}}
-.bit{animation:bit 6s 1.5s infinite}@keyframes bit{0%,64%{transform:translate(var(--dx),var(--dy)) scale(.1);opacity:0;animation-timing-function:cubic-bezier(.1,.7,.3,1)}76%{transform:none;opacity:1;animation-timing-function:ease-in}96%,100%{transform:translateY(34px) rotate(120deg);opacity:0}}"""),
+        left=[(0, 0, 0, 0), (.5, -6, 22, 14), (1, -2, -22, -12), (1.5, -6, 22, 14), (1.95, -6, 0, 0)] + CLAP,
+        right=[(0, 0, 0, 0), (.5, 2, -22, 12), (1, 6, 22, -14), (1.5, 2, -22, 12), (1.95, 6, 0, 0)] + mirror(CLAP),
+        stretch=[(0, 1), (.25, 1.05), (.5, .92), (.75, 1.05), (1, .92), (1.25, 1.05), (1.5, .92), (2, 1), (3.3, 1), (3.6, .86), (3.9, 1.12), (4.5, 1.03),
+                 (4.7, .86), (4.95, 1.08), (5.2, .97), (5.5, 1), (6, 1)],
+        css=""""""),
     "excited": dict(
-        seconds=8, hands=((-86, -30, 14), (86, -30, 14)), blush=.55,
-        face=dict(size=1.24, mouth="open", look=(0, -3)),
-        turn=[(0, 0), (.55, -14), (1.55, 360), (8, 360)],
-        lift=[(0, 0), (.55, 0), (1, 34), (1.5, 0), (8, 0)],
-        stretch=[(0, 1), (.5, .88), (.75, 1.06), (1.4, 1.03), (1.6, .9), (1.95, 1), (8, 1)],
-        css="""
-.hand0{animation:shake .5s ease-in-out infinite alternate}.hand1{animation:shake .5s ease-in-out infinite alternate-reverse}@keyframes shake{from{transform:translateY(-6px) rotate(-8deg)}to{transform:translateY(5px) rotate(8deg)}}"""),
+        seconds=8, hands=((-86, -30, 14), (86, -30, 14)), blush=.55, sign=PLUS,
+        face=dict(size=1.08, mouth="open", look=(0, -3)),
+        turn=[(0, 0), (.4, -20), (.9, 20), (1.5, -14), (2.5, 360), (8, 360)],
+        lift=[(0, 0), (.25, 0), (.45, 15), (.65, 0), (.85, 15), (1.05, 0), (1.5, 0), (1.95, 42), (2.45, 0), (8, 0)],
+        roll=[(0, 0), (.45, -7), (.85, 7), (1.3, 0), (2.6, 0), (3.1, 3), (3.5, -3), (3.9, 0), (8, 0)],
+        stretch=[(0, 1), (.22, .86), (.45, 1.06), (.67, .86), (.85, 1.06), (1.07, .88), (1.2, 1), (1.5, .85), (1.75, 1.12), (2.35, 1.03), (2.55, .86),
+                 (2.8, 1.08), (3.05, .96), (3.3, 1), (8, 1)],
+        left=CHEER, right=mirror(CHEER), css=""),
 }
+# a holiday is the same dance, with confetti in place of the signs
+MOVES["party"] = dict(MOVES["joyful"], sign=None, confetti=True, css=MOVES["joyful"]["css"] + """
+.bit{animation:bit 6s 1.5s infinite}@keyframes bit{0%,64%{transform:translate(var(--dx),var(--dy)) scale(.1);opacity:0;animation-timing-function:cubic-bezier(.1,.7,.3,1)}76%{transform:none;opacity:1;animation-timing-function:ease-in}96%,100%{transform:translateY(34px) rotate(120deg);opacity:0}}""")
 
+
+def nodding(side):
+    return [(i * .5, 0, -5 if i % 2 else 3, side * (6 if i % 4 == 1 else -4 if i % 4 == 3 else 0)) for i in range(9)]
+
+
+def resting(seconds):
+    return [(0, 0, 0, 0), (seconds, 0, 0, 0)]
+
+
+# a song, with headphones on
+MOVES["music"] = dict(
+    seconds=4, hands=((-76, 42, 20), (76, 42, 20)), blush=.5, sign=NOTE, headphones=True, face=dict(eyes="happy", mouth="soft"),
+    turn=[(0, -9), (2, 9), (4, -9)], lift=[(i / 2, 5 * (i % 2)) for i in range(9)],
+    roll=[(0, 0), (.5, -5), (1, 0), (1.5, 5), (2, 0), (2.5, -5), (3, 0), (3.5, 5), (4, 0)],
+    stretch=[(i / 2, 1.025 if i % 2 else .965) for i in range(9)], left=nodding(1), right=nodding(-1), css="\n.breath{animation:none}")
+# the same at night: slower, with its eyes closed
+MOVES["night"] = dict(MOVES["music"], seconds=7, face=dict(eyes="closed", mouth="soft"), css="\n.breath,.wake,.blink{animation:none}",
+                      **{part: [(k[0] * 1.75, *k[1:]) for k in MOVES["music"][part]] for part in ("turn", "roll", "stretch", "left", "right")},
+                      lift=[(t * 1.75, up * .5) for t, up in MOVES["music"]["lift"]])
+# the newspaper: a look up at each new headline, then on with the reading
+MOVES["news"] = dict(
+    seconds=7, hands=((-50, 28, 60), (50, 28, 60)), blush=.45, newspaper=True, face=dict(size=1, look=(0, -14)),
+    roll=[(0, 0), (2, -1.1), (5, 1), (7, 0)], stretch=[(0, 1), (1.8, 1.01), (3.5, 1), (5.2, 1.01), (7, 1)],
+    left=resting(7), right=resting(7), css="""
+.scan{animation:scan 7s .5s ease-in-out infinite}@keyframes scan{0%,100%{transform:translate(2px,-3px)}14%{transform:translate(-9px,-3px)}32%{transform:translate(9px,-3px)}37%{transform:translate(-9px,0)}55%{transform:translate(9px,0)}60%{transform:translate(-9px,3px)}80%{transform:translate(9px,3px)}}""")
+POP = """
+.sign{animation:sign 2.8s infinite}@keyframes sign{0%{transform:scale(0) rotate(-120deg);animation-timing-function:cubic-bezier(.2,.9,.4,1)}14%{transform:scale(1.35) rotate(12deg)}22%,80%{transform:none}50%{transform:translateY(-4px) rotate(-10deg)}90%,100%{transform:scale(0) rotate(90deg)}}
+"""
 ALIVE = """
 .breath{transform-origin:0 -8px;animation:breath 4.6s ease-in-out infinite}@keyframes breath{50%{transform:scale(1.014,.982)}}
 .blink{transform-origin:0 -74px;animation:blink 5.1s 2s infinite}@keyframes blink{0%,42%,46%,100%{transform:none}44%{transform:scaleY(.08)}}
@@ -103,17 +189,17 @@ def at(keys, t):
 
 
 def samples(move):
-    """(second, turn, tip, lift, roll, stretch), closely while Iris moves and not at all while it rests."""
+    """(second, and where every part of the move is), closely while Iris moves and not at all while it rests."""
     last = move["seconds"] * 20
     still = {"stretch": 1}
-    names = "turn", "tip", "lift", "roll", "stretch"
+    names = "turn", "tip", "lift", "roll", "stretch", "across"
     rows = [[at(move[n], i / 20) if n in move else still.get(n, 0) for n in names] for i in range(last + 1)]
-    close = 1.2, 1.2, .35, .35, .004
+    close = 1.2, 1.2, .35, .35, .004, .5
 
     def straight(a, b):
         """Would going straight from row a to row b look the same?"""
         return all(abs(rows[m][q] - (rows[a][q] + (rows[b][q] - rows[a][q]) * (m - a) / (b - a))) <= close[q]
-                   for m in range(a + 1, b) for q in range(5)) and max(abs(rows[b][q] - rows[a][q]) for q in (0, 1)) <= 20
+                   for m in range(a + 1, b) for q in range(len(names))) and max(abs(rows[b][q] - rows[a][q]) for q in (0, 1)) <= 20
 
     keep = [0]
     for i in range(2, last + 1):
@@ -128,7 +214,7 @@ def thick(v):
 
 def motion(move):
     """The keyframes that turn the slices, hands and feet as one solid body."""
-    smooth = {name: "" for name in ("slice", "foot", "body", "shadow", "hand")}
+    smooth = {name: "" for name in ("slice", "foot", "body", "shadow", "hand", "trip", "round")}
     steps = {}
 
     def step(name, when, value):
@@ -137,7 +223,7 @@ def motion(move):
         if not changes or changes[-1][1] != value:
             changes.append((when, value))
 
-    for t, turn, tip, lift, roll, stretch in samples(move):
+    for t, turn, tip, lift, roll, stretch, across in samples(move):
         ct, st, cp, sp = cos(radians(turn)), sin(radians(turn)), cos(radians(tip)), sin(radians(tip))
         when = num(t / move["seconds"] * 100) + "%"
         near = "(1 + var(--z)*%s)" % num(ct * cp / 520)
@@ -145,16 +231,27 @@ def motion(move):
             when, num(st), num(ct * sp), num(thick(ct)), near, num(thick(cp)), near)
         smooth["foot"] += "%s{transform:translate(calc(var(--x)*%spx),%spx)}" % (when, num(ct), num(61 * cp))
         smooth["body"] += "%s{transform:translateY(%spx) rotate(%sdeg) scale(%s,%s)}" % (when, num(-lift), num(roll), num(2 - stretch), num(stretch))
-        smooth["shadow"] += "%s{transform:scale(%s);opacity:%s}" % (when, num(1 - lift / 160), num(1 - lift / 110))
+        smooth["shadow"] += "%s{transform:translateX(%spx) scale(%s);opacity:%s}" % (when, num(across), num(1 - lift / 160), num(1 - lift / 110))
+        smooth["trip"] += "%s{transform:translateX(%spx)}" % (when, num(across))
         smooth["hand"] += ("%s{transform:translate(calc(var(--x)*%spx + var(--z)*%spx),calc(var(--y)*%spx + var(--z)*%spx - var(--x)*%spx))}"
                            % (when, num(ct), num(st), num(cp), num(ct * sp), num(st * sp)))
+        smooth["round"] += "%s{transform:scale(%s,%s)}" % (when, num(1 / (2 - stretch)), num(1 / stretch))
         for i, (x, y, z) in enumerate(move["hands"]):
             step("near%d" % i, when, "opacity:%d" % ((z * ct - x * st) * cp - y * sp > 0))
         facing = ct * cp > 0
         step("front", when, "visibility:" + ("visible" if facing else "hidden"))
         step("back", when, "visibility:" + ("hidden" if facing else "visible"))
         step("soles", when, "opacity:%d" % (sp < -.02 and cp < .98))
+    if "across" not in move:
+        del smooth["trip"]
     css = "".join(".%s{animation:%s %ds 1.5s linear infinite}@keyframes %s{%s}" % (n, n, move["seconds"], n, keys) for n, keys in smooth.items())
+    for i, side in enumerate(("left", "right")):
+        css += ".hand%d{animation:hand%d %ds 1.5s ease-in-out infinite}@keyframes hand%d{%s}" % (i, i, move["seconds"], i, "".join(
+            "%s%%{transform:translate(%spx,%spx) rotate(%sdeg)}" % (num(t / move["seconds"] * 100), num(x), num(y), num(tilt)) for t, x, y, tilt in move[side]))
+    for i in range(2 if "steps" in move else 0):   # one foot up, then the other
+        ups = [(start + STEP * (n + part), y) for start in move["steps"] for n in range(i, STEPS, 2) for part, y in ((0, 0), (.5, -8), (1, 0))]
+        css += ".step%d{animation:step%d %ds 1.5s linear infinite}@keyframes step%d{%s}" % (i, i, move["seconds"], i, "".join(
+            "%s%%{transform:translateY(%dpx)}" % (num(t / move["seconds"] * 100), y) for t, y in [(0, 0), *ups, (move["seconds"], 0)]))
     for n, changes in steps.items():
         if len(changes) > 1:
             css += ".%s{animation:%s %ds 1.5s step-end infinite}@keyframes %s{%s}" % (
@@ -183,7 +280,9 @@ def expression(size=1, eyes="open", mouth="soft", look=(0, 0)):
     out = ""
     for side in (-1, 1):
         x, y = side * 25 + look[0], look[1] - 74
-        if eyes == "happy" or (eyes == "wink" and side > 0):
+        if eyes == "closed":
+            out += stroke("M%s %sq11 9 22 0" % (num(x - 11), num(y + 3)), 5)
+        elif eyes == "happy" or (eyes == "wink" and side > 0):
             out += stroke("M%s %sq11-15 22 0" % (num(x - 11), num(y + 5)), 6.5)
         else:
             out += '<rect x="%s" y="%s" width="%s" height="%s" rx="%s" fill="%s"/>' % (
@@ -192,25 +291,33 @@ def expression(size=1, eyes="open", mouth="soft", look=(0, 0)):
     if mouth == "soft":
         return out + stroke("M%s %sq8 8 16 0" % (num(x - 8), num(y - 1)), 3.8)
     shape = {"open": (7, "h14q1 0 1 1q-1 9-8 9t-8-9q0-1 1-1z"),
-             "grin": (10, "q-1-2 1.5-2q9 1.500 18-3q2.500-1 2.500 1.500q-1 12-11 12.500q-9 0-11-9z")}[mouth]
+             "grin": (10, "q-1-2 1.5-2q9 1.5 18-3q2.5-1 2.5 1.500q-1 12-11 12.500q-9 0-11-9z")}[mouth]
     return out + '<path d="M%s %s%s" fill="%s"/>' % (num(x - shape[0]), num(y - 1), shape[1], FACE)
 
 
 def mitten(side, thumb_up):
+    edge = mix(LIMBS, "#5a2440", .32)
     if thumb_up:
         thumb = '<ellipse cx="%d" cy="-13" rx="5" ry="8"' % (side * 2)
     else:
         thumb = '<ellipse cx="%d" cy="-7" rx="4.8" ry="6.5" transform="rotate(%d %d -7)"' % (-side * 9, -side * 38, -side * 9)
     return ('%s fill="%s" stroke="%s" stroke-width="1.6"/><ellipse rx="13" ry="12" fill="url(#mitten)" stroke="%s" stroke-width="1.6"/>'
-            % (thumb, mix(LIGHT, MID, .5), DARK, DARK))
+            % (thumb, mix(LIMBS, "#ffffff", .15), edge, edge))
+
+
+# the watering can. its colors are in room.py, which also draws the one on the ledge
+CAN = """<path d="M12-5C27-10 29 5 13 7" fill="none" stroke="#6650b6" stroke-width="4.4"/><path d="M12.5-5.500C26-9.5 27.5 4 13 6" fill="none" stroke="#b9abf3" stroke-width="1.6"/>
+<path d="M-8 7L-10 1-26-10-29-6Z" fill="url(#spout)"/><ellipse cx="-28.5" cy="-9" rx="2.6" ry="6" transform="rotate(-40 -28.5 -9)" fill="#6a53bb"/><ellipse cx="-29.2" cy="-9.7" rx="1.7" ry="4.6" transform="rotate(-40 -29.2 -9.7)" fill="#cfc3fb"/>
+<path d="M-10-10V8A11 3.6 0 0 0 13 8V-10Z" fill="url(#tin)"/><path d="M-10 2A11.5 3.6 0 0 0 13 2" fill="none" stroke="#6650b6" stroke-width="1.2" opacity=".5"/><ellipse cx="1.5" cy="-10" rx="11.5" ry="3.8" fill="#cfc3fb"/><ellipse cx="1.5" cy="-9.6" rx="9.3" ry="2.7" fill="#3a2a78"/>"""
+HELD = '<g class="held" opacity="0" transform="translate(-17 2) scale(.85)">%s</g>' % CAN
 
 
 def hands(move, front):
     """Drawn both behind and in front of the body; the near copy shows while the hand is on this side."""
     out = ""
     for i, (x, y, z) in enumerate(move["hands"]):
-        out += '<g%s><g class="hand" style="--x:%s;--y:%s;--z:%s;transform:translate(%spx,%spx)"><g class="hand%d">%s</g></g></g>' % (
-            ' class="near%d"' % i if front else "", x, y, z, x, y, i, mitten((-1, 1)[i], move.get("thumb") and i == 0))
+        out += '<g%s><g class="hand" style="--x:%s;--y:%s;--z:%s;transform:translate(%spx,%spx)"><g class="hand%d"><g class="round">%s</g></g></g></g>' % (
+            ' class="near%d"' % i if front else "", x, y, z, x, y, i, (HELD if move.get("waters") and i == 0 else "") + mitten((-1, 1)[i], move.get("thumb") and i == 0))
     return out
 
 
@@ -225,7 +332,29 @@ def defs():
     for i in range(SLICES):   # darker towards the back
         d = .42 * (1 - i / (SLICES - 1))
         out += glow % ("s%d" % i, ".16", 1, mix(LIGHT, DARK, d * .9), '<stop offset=".5" stop-color="%s"/>' % mix(MID, DARK, d), mix(DARK, "#3a2a22", d * .35))
-    return "<defs>%s%s</defs>" % (out, glow % ("mitten", ".25", ".9", mix(LIGHT, "#ffffff", .25), "", MID))
+    out += ('<radialGradient id="shade" cx=".34" cy=".2" r=".86"><stop stop-color="#fff" stop-opacity=".32"/><stop offset=".38" stop-color="#fff" stop-opacity="0"/>'
+            '<stop offset=".62" stop-color="{0}" stop-opacity="0"/><stop offset="1" stop-color="{0}" stop-opacity=".5"/></radialGradient>'
+            '<linearGradient id="bezel" x2=".5" y2="1"><stop stop-color="{0}" stop-opacity=".75"/><stop offset=".5" stop-color="{0}" stop-opacity=".25"/><stop offset="1" stop-color="#fff" stop-opacity=".7"/></linearGradient>'
+            '<linearGradient id="sole" x2="0" y2="1"><stop stop-color="{1}"/><stop offset=".55" stop-color="{2}"/><stop offset="1" stop-color="{1}"/></linearGradient>'
+            .format(mix(DARK, "#3a2a22", .45), mix(LIMBS, "#5a2440", .42), mix(LIMBS, "#ffffff", .1)))
+    return "<defs>%s%s</defs>" % (out, glow % ("mitten", ".25", ".9", mix(LIMBS, "#ffffff", .4), '<stop offset=".5" stop-color="%s"/>' % LIMBS, mix(LIMBS, "#5a2440", .3)))
+
+
+def headphones():
+    """The band goes behind the body, and the cups in front of it."""
+    cups = "".join('<g transform="translate(%d -2)"><rect x="%d" y="-22" width="12" height="44" rx="6" fill="#3a3236"/><ellipse rx="12.5" ry="27" fill="url(#cup)"/>'
+                   '<path d="M%d-15q-3 6-3 13" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".55"/></g>'
+                   % (side * 77, -16 if side > 0 else 4, -3 if side < 0 else 0) for side in (-1, 1))
+    band = ('<linearGradient id="cup" x2="0" y2="1"><stop stop-color="#c9bcfa"/><stop offset=".5" stop-color="#9a86e2"/><stop offset="1" stop-color="#5a45ab"/></linearGradient>'
+            '<path d="M-71-8C-74-92 74-92 71-8" fill="none" stroke="#3a3236" stroke-width="9" stroke-linecap="round"/>'
+            '<path d="M-69-20C-66-88 40-92 62-44" fill="none" stroke="#8a7d80" stroke-width="2.5" stroke-linecap="round" opacity=".8"/>')
+    return slice_at(0, band), slice_at(6, cups)
+
+
+NEWSPAPER = (
+    '<path d="M-47-2L0 5L47-2V46L0 53L-47 46Z" fill="#fbf7ee"/><path d="M0 5L47-2V46L0 53Z" fill="#e9e1d2"/><path d="M0 5V53" stroke="#cfc4b2" stroke-width="1.5"/>'
+    '<path d="M-41 7L-6 12" stroke="#3a3236" stroke-width="5"/><path d="M6 12L41 7" stroke="#3a3236" stroke-width="3"/><path d="M-41 16L-25 18V34L-41 32Z" fill="#ee8a68"/>'
+    '<path d="M-20 20L-6 22M-20 26L-6 28M-20 32L-6 34M-41 39L-6 44M6 20L41 15M6 26L41 21M6 32L41 27M6 38L41 33M6 44L28 41" stroke="#a89d8f" stroke-width="2"/>')
 
 
 def confetti():
@@ -235,9 +364,18 @@ def confetti():
                    % (x, y, x * 3 % 180, -x * .75, -90 - y, 1.5 + i % 3 * .05, CONFETTI[i % 5]) for i, (x, y) in enumerate(spots))
 
 
+def signs(shape):
+    """Three small signs beside Iris, popping up one after another."""
+    spots = (98, -156, .66), (-120, -124, .52), (114, -44, .46)
+    return "".join('<g transform="translate(%d %d) scale(%s)"><path class="sign" style="animation-delay:%.1fs" d="%s" fill="none" stroke="%s" '
+                   'stroke-width="10.5" stroke-linecap="round" stroke-linejoin="round"/></g>' % (x, y, s, -1.1 + i * .3, shape, SIGNS[i])
+                   for i, (x, y, s) in enumerate(spots))
+
+
 def draw(name):
     """Iris standing on 0,0."""
     move = MOVES[name]
+    walks = "across" in move
     shell = pillow(0, 74, 63)
     slices = []
     for i in range(SLICES):
@@ -249,18 +387,27 @@ def draw(name):
     face += '<g class="wake"><g class="blink"><g class="first">%s</g></g></g>' % expression(**move["face"])
     if "then" in move:
         face += '<g class="then" opacity="0">%s</g>' % expression(**move["then"])
-    front = (slice_at(DEPTH + .5, '<path d="%s" fill="url(#screen)"/>' % pillow(-.5, 59, 46.5, .76))
+    if move.get("newspaper"):
+        face = '<g class="scan">%s</g>' % face
+    behind, before = headphones() if move.get("headphones") else ("", slice_at(DEPTH + 8, NEWSPAPER) if move.get("newspaper") else "")
+    front = (slice_at(DEPTH + .2, '<path d="%s" transform="scale(.86)" fill="url(#shade)"/><path d="%s" fill="url(#bezel)"/>' % (shell, pillow(-.5, 61.5, 49, .76)))
+             + slice_at(DEPTH + .5, '<path d="%s" fill="url(#screen)"/>' % pillow(-.5, 59, 46.5, .76))
              + slice_at(DEPTH - 1, '<g clip-path="url(#inside)"><g transform="translate(0 71.5)">%s</g></g>' % face)
              + slice_at(DEPTH + 4, '<g opacity=".14">%s</g>' % stroke("M-42-26q9-10 24-12", 4, "#fff")))
     back = slice_at(-DEPTH - .5, '<circle r="13" fill="%s"/><circle r="8" fill="%s"/>%s' % (DARK, BLUSH, stroke("M-20 28h40M-14 37h28", 4, DARK)))
-    feet = "".join('<g class="foot" style="--x:%d;transform:translate(%dpx,61px)"><rect x="-11" y="-13" width="22" height="23" rx="8" fill="%s"/></g>'
-                   % (x, x, FEET) for x in (-22, 22))
-    return ('%s<g class="shadow"><ellipse cy="1" rx="50" ry="5" fill="#000" opacity=".2"/></g>'
-            '<g class="body"><g class="breath"><g transform="translate(0 -71)">%s%s<g class="front">%s%s</g>'
-            '<g class="back" visibility="hidden">%s%s</g><g class="soles" opacity="0">%s</g>%s</g></g></g>'
-            % (confetti() if move.get("confetti") else "", feet, hands(move, False), "".join(slices), front,
+    feet = "".join('<g class="foot" style="--x:%d;transform:translate(%dpx,61px)"><rect class="step%d" x="-11" y="-13" width="22" height="23" rx="8" fill="url(#sole)"/></g>'
+                   % (x, x, i) for i, x in enumerate((-22, 22)))
+    art = ('%s<g class="shadow"><ellipse cx="40" cy="1" rx="72" ry="9" fill="url(#cast)"/><ellipse cy="1" rx="46" ry="5" fill="#000" opacity=".26"/></g>%s'
+           '<g class="body"><g class="breath"><g transform="translate(0 -71)">%s%s<g class="front">%s%s</g>'
+           '<g class="back" visibility="hidden">%s%s</g><g class="soles" opacity="0">%s</g>%s</g></g></g>'
+           % (confetti() if move.get("confetti") else "", '<g class="trip">' if walks else "", feet, behind + hands(move, False), "".join(slices), front + before,
                "".join(reversed(slices)), back, feet, hands(move, True)))
+    if walks:
+        return art + "</g>"
+    if move.get("sign"):   # a little smaller, to leave room for the signs
+        return '<g transform="translate(-10 0) scale(.92)">%s%s</g>' % (art, signs(move["sign"]))
+    return art
 
 
 def css(name):
-    return ALIVE + motion(MOVES[name]) + MOVES[name]["css"]
+    return ALIVE + motion(MOVES[name]) + MOVES[name]["css"] + (POP if MOVES[name].get("sign") else "")
