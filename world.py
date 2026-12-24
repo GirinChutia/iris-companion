@@ -301,20 +301,16 @@ def news(found, user, stars=None):
         yield stars["latest"], "joyful", "thanks for the *star*, %s!" % stars["name"] if stars.get("name") else "thanks for the *star*!", False
 
 
-GROWN = ("look, my new little *plant!*", "my plant grew a *little!*", "my plant has new *leaves!*", "my plant is getting *taller!*", "my plant is almost *grown!*", "my plant is in full *bloom!*")
-
-
 def shipped(found, user, now):
     """How many updates came out lately, or nothing if none did."""
     times = [one[0] for one in news(found, user) if one[1] == "confident"]
     week, month = (sum(time > stamp(now - since) for time in times) for since in (WEEK, MONTH))
     if week:
-        return "%d new *update%s* shipped this week, total %d this month" % (week, "s" * (week > 1), month)
-    return "%d update%s shipped this month" % (month, "s" * (month > 1)) if month else ""
+        return "*%d* *new* *update%s* shipped this week, total *%d* this month" % (week, "s" * (week > 1), month)
+    return "*%d* *update%s* shipped this month" % (month, "s" * (month > 1)) if month else ""
 
 
-THIRSTY = "time to water my *plant!*"
-OPENING, WATERING, MUSIC, READING, EACH, STORIES = 32, 16, 40, 40, 8, 4   # seconds for each part of the round, the most for one line, and how many headlines
+OPENING, WATERING, MUSIC, READING, EACH, STORIES = 44, 22, 40, 40, 11, 4   # seconds for each part of the round, the most for one line, and how many headlines
 
 
 def cues(move, said):
@@ -326,11 +322,11 @@ def cues(move, said):
     return [None if cue == "main" and (i != first or move == "chill") else cue for i, cue in enumerate(out)]
 
 
-def lines(move, said, plant=(), songs=(), paper=()):
+def lines(move, said, songs=(), paper=(), water=True):
     """The whole round, line by line: hi and your numbers, the plant, some music and the news. iris.play acts it out."""
     said, stories = said[:4], [title for title, _ in paper][:STORIES]
     out = [dict(say=one, label="", cue=cue, lasts=min(EACH, OPENING / len(said))) for one, cue in zip(said, cues(move, said))]
-    out += [dict(say=one, label="", cue=cue, lasts=WATERING / 2) for one, cue in zip(plant, ("water", None))]
+    out += [dict(say="", label="", cue="water", lasts=WATERING)] * water   # no words: there is something to see
     out += [dict(say=one, label="Iris is listening to", cue="music", lasts=MUSIC / len(songs)) for one in songs]
     return out + [dict(say=one, label="Iris is reading", cue="news", lasts=READING / len(stories)) for one in stories]
 
@@ -340,14 +336,14 @@ def facts(found, user, now):
     commits, month = (found.get(since, {}).get("totalCommitContributions", 0) for since in ("contributionsCollection", "month"))
     stars = sum(repo["stargazerCount"] for repo in found["starred"]["nodes"])
     if commits >= GOOD_WEEK:
-        yield "%d commits this week" % commits + (", total %d this month" % month if month > commits else "")
+        yield "*%d* commits this week" % commits + (", total *%d* this month" % month if month > commits else "")
     if stars >= GOOD_STARS:
-        yield "%s stars on GitHub so far" % format(stars, ",")
+        yield "*%s* stars on GitHub so far" % format(stars, ",")
     if shipped(found, user, now):
         yield shipped(found, user, now)
 
 
-def react(found, user, stars, holidays, now, paper=(), songs=None, step=0):
+def react(found, user, stars, holidays, now, paper=(), songs=None):
     """What Iris does now: how it starts, and every line of the round."""
     worth, bug = list(facts(found, user, now)), False
     seen = sorted(news(found, user, stars), reverse=True)
@@ -365,4 +361,4 @@ def react(found, user, stars, holidays, now, paper=(), songs=None, step=0):
     moments = ["night"] if night else [moment for moment, fits in (
         ("bug", any(one[3] for one in lately)), ("star", any(one[1] == "joyful" for one in lately)), ("weekend", now.weekday() > 4)) if fits]
     tunes = playlist(songs or {}, moments, user, now)
-    return dict(move=move, lines=lines(move, said, [THIRSTY, GROWN[step - 1]] if step else [], tunes, paper), night=night, bug=bug)
+    return dict(move=move, lines=lines(move, said, tunes, paper), night=night, bug=bug)

@@ -34,7 +34,7 @@ def react(memory=None, holidays=None, now=NOW, paper=(), songs=None, **seen):
 
 def says(scene, *cues):
     """What it says before the music, or only the lines about something."""
-    return [one["say"] for one in scene["lines"] if (one["cue"] in cues if cues else one["cue"] not in ("music", "news"))]
+    return [one["say"] for one in scene["lines"] if (one["cue"] in cues if cues else one["cue"] not in ("water", "music", "news"))]
 
 
 def does(*args, **kwargs):
@@ -47,7 +47,7 @@ class Reactions(unittest.TestCase):
         self.assertEqual(does(), ("chill", ["hi, i'm *Iris.*"]))
 
     def test_your_news_stays_for_two_cards(self):
-        self.assertEqual(does(pulls=[(11, PUBLIC)]), ("confident", ["hi *there!*", "1 new *update* shipped this week, total 1 this month"]))
+        self.assertEqual(does(pulls=[(11, PUBLIC)]), ("confident", ["hi *there!*", "*1* *new* *update* shipped this week, total *1* this month"]))
         self.assertEqual(does(pulls=[(13, PUBLIC)])[0], "chill")
 
     def test_private_deleted_and_profile_repositories_say_nothing(self):
@@ -56,15 +56,15 @@ class Reactions(unittest.TestCase):
         self.assertEqual(does(repos=[("ME", 5)])[0], "chill")
 
     def test_the_latest_news_wins(self):
-        self.assertEqual(does(pulls=[(5, PUBLIC)], repos=[("new", 2)]), ("excited", ["hi *there!*", "a *new* project just started!", "1 new *update* shipped this week, total 1 this month"]))
-        self.assertEqual(does({"latest": ago(1), "name": "octocat"}, pulls=[(5, PUBLIC)]), ("joyful", ["hi *there!*", "thanks for the *star*, octocat!", "1 new *update* shipped this week, total 1 this month"]))
+        self.assertEqual(does(pulls=[(5, PUBLIC)], repos=[("new", 2)]), ("excited", ["hi *there!*", "a *new* project just started!", "*1* *new* *update* shipped this week, total *1* this month"]))
+        self.assertEqual(does({"latest": ago(1), "name": "octocat"}, pulls=[(5, PUBLIC)]), ("joyful", ["hi *there!*", "thanks for the *star*, octocat!", "*1* *new* *update* shipped this week, total *1* this month"]))
 
     def test_a_bug_fix_is_told_apart(self):
         for title, labels, bug in (("Fix the login", [], True), ("add a prefix", [], False), ("tidy up", ["bug"], True), ("debugging notes", [], False)):
             self.assertEqual(world.is_bug({"title": title, "labels": {"nodes": [{"name": name} for name in labels]}}), bug, title)
 
     def test_only_good_numbers(self):
-        self.assertEqual(does(commits=22, stars=1234)[1][1:], ["22 commits this week", "1,234 stars on GitHub so far"])
+        self.assertEqual(does(commits=22, stars=1234)[1][1:], ["*22* commits this week", "*1,234* stars on GitHub so far"])
         self.assertEqual(does(commits=4, stars=9)[1][1:], [])
 
     def test_the_round(self):
@@ -73,12 +73,13 @@ class Reactions(unittest.TestCase):
             for more in ({}, dict(pulls=[(1, PUBLIC)]), dict(repos=[("new", 1)]), dict(holidays={"02-10": "happy day!"})):
                 scene = react(now=NOW.replace(hour=hour), paper=paper, commits=22, stars=50, **more)
                 part = lambda *cues: sum(one["lasts"] for one in scene["lines"] if one["cue"] in cues)
-                self.assertLessEqual(part(None, "main", "stars"), 32)
+                self.assertLessEqual(part(None, "main", "stars"), 44)
+                self.assertEqual([one["say"] for one in scene["lines"] if one["cue"] == "water"], [""])
                 self.assertAlmostEqual(part("music"), 40)
                 self.assertAlmostEqual(part("news"), 40)
                 self.assertEqual(scene["night"], hour in (2, 23))
                 self.assertEqual([one["cue"] for one in scene["lines"]][-6:], ["music"] * 2 + ["news"] * 4)
-                self.assertEqual(says(scene, "stars"), ["50 stars on GitHub so far"])
+                self.assertEqual(says(scene, "stars"), ["*50* stars on GitHub so far"])
         self.assertEqual(says(react(paper=paper), "news"), ["Story 0", "Story 1", "Story 2", "Story 3"])
         self.assertEqual(says(react(), "news"), [])   # not turned on
 
@@ -91,15 +92,12 @@ class Reactions(unittest.TestCase):
 
     def test_more_to_say(self):
         pulls = [(20, PUBLIC), (40, PUBLIC), (90, PUBLIC), (200, PUBLIC), (900, PUBLIC)]
-        self.assertEqual(says(react(pulls=pulls))[1:], ["3 new *updates* shipped this week, total 4 this month"])
-        self.assertEqual(says(react(pulls=pulls[3:]))[1:], ["1 update shipped this month"])
+        self.assertEqual(says(react(pulls=pulls))[1:], ["*3* *new* *updates* shipped this week, total *4* this month"])
+        self.assertEqual(says(react(pulls=pulls[3:]))[1:], ["*1* *update* shipped this month"])
         self.assertEqual(says(react(pulls=pulls[4:]))[1:], [])
         month = dict(found(commits=22), month={"totalCommitContributions": 90})
-        self.assertEqual(list(world.facts(month, "Me", NOW)), ["22 commits this week, total 90 this month"])
-        for step, words in enumerate(world.GROWN, 1):
-            scene = world.react(found(commits=22, stars=50), "Me", {}, {}, NOW, step=step)
-            self.assertEqual(says(scene), ["hi, i'm *Iris.*", "22 commits this week", "50 stars on GitHub so far", world.THIRSTY, words])
-        self.assertEqual(says(react(commits=22, holidays={"02-10": "happy day!"})), ["happy day!", "22 commits this week"])
+        self.assertEqual(list(world.facts(month, "Me", NOW)), ["*22* commits this week, total *90* this month"])
+        self.assertEqual(says(react(commits=22, holidays={"02-10": "happy day!"})), ["happy day!", "*22* commits this week"])
 
     def test_songs(self):
         self.assertEqual(world.read_songs(" night: Stand by Me by Ben E. King \nquiet: Humming"), {"night": [("Stand by Me", "Ben E. King")], "quiet": [("Humming", "")]})
@@ -262,36 +260,36 @@ class Drawing(unittest.TestCase):
             iris.wear(color)
             for move in iris.MOVES:
                 for theme in card.THEMES:
-                    xml.dom.minidom.parseString(card.card(theme, me, dict(move=move, lines=world.lines(move, ["it's *<me>* & you", "two"], ["dry", "wet"], ["a song", "another"], [["News <1>", ""]] * 4), bug=True), flower="#3572A5"))
+                    xml.dom.minidom.parseString(card.card(theme, me, dict(move=move, lines=world.lines(move, ["it's *<me>* & you", "two"], ["a song", "another"], [["News <1>", ""]] * 4), bug=True), flower="#3572A5"))
         for waterings in range(1, 12):
             xml.dom.minidom.parseString(card.card("dark", me, dict(move="chill", lines=world.lines("chill", ["hi"])), waterings))
 
     def test_the_words_are_on_the_card(self):
         me = {"name": "Ada", "role": "", "fields": ""}
-        art = card.card("light", me, dict(move="chill", lines=world.lines("chill", ["hi there"], [], ["Yellow", "Blue"], [["Breaking", ""], ["Again", ""]])))
+        art = card.card("light", me, dict(move="chill", lines=world.lines("chill", ["hi there"], ["Yellow", "Blue"], [["Breaking", ""], ["Again", ""]])))
         shown = [text.firstChild.data for text in xml.dom.minidom.parseString(art).getElementsByTagName("text")]
         for word in ("hi", "there", "Yellow", "Breaking", "Again", "Iris is listening to", "Iris is reading"):
             self.assertEqual(shown.count(word), 1, word)
         self.assertIn("Iris is listening to Yellow. Blue. Iris is reading Breaking. Again", art)
 
-    OPENING = ["hi *there!*", "1 new *update* shipped this week, total 1 this month", "22 commits this week", "50 stars on GitHub so far"]
+    OPENING = ["hi *there!*", "*1* *new* *update* shipped this week, total *1* this month", "*22* commits this week", "*50* stars on GitHub so far"]
 
     def play(self, move, day=1, night=False):
-        lines = world.lines(move, self.OPENING, [world.THIRSTY, world.GROWN[1]], ["a", "b"], [[str(i), ""] for i in range(10)])
+        lines = world.lines(move, self.OPENING, ["a", "b"], [[str(i), ""] for i in range(10)])
         return iris.play(move, random.Random(day), lines, night)
 
     def test_the_moves_follow_the_words(self):
         for move in iris.MOVES:
             for night in (False, True):
                 act = self.play(move, 1, night)
-                self.assertEqual(act["seconds"], 32 + 16 + 40 + 40)
+                self.assertEqual(act["seconds"], 44 + 22 + 40 + 40)
                 self.assertEqual([len(act["open"]), act["open"][0][0]], [1, 0])   # it says hi once, and first
-                self.assertAlmostEqual(act["pops"][iris.STAR][-1][0], 24, delta=1)
-                self.assertAlmostEqual(act["water"], 32, delta=.1)
+                self.assertAlmostEqual(act["pops"][iris.STAR][-1][0], 33, delta=1)
+                self.assertAlmostEqual(act["water"], 44, delta=.1)
                 self.assertEqual([min(x for _, x in act["across"]), act["across"][-1][1]], [-66, 0])
-                self.assertEqual([act["songs"], act["papers"], len(act["headlines"])], [[(48, 88)], [(88, 128)], 4])
+                self.assertEqual([act["songs"], act["papers"], len(act["headlines"])], [[(66, 106)], [(106, 146)], 4])
                 if move == "confident":
-                    self.assertAlmostEqual(act["pops"][iris.CHECK][0][0], 8, delta=1)
+                    self.assertAlmostEqual(act["pops"][iris.CHECK][0][0], 11, delta=1)
 
     def test_it_never_jumps_and_changes_every_day(self):
         for move in iris.MOVES:

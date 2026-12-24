@@ -170,6 +170,15 @@ CRAWL = """
 .legs{animation:legs .3s linear infinite}@keyframes legs{50%{transform:translateY(-.7px)}}"""
 
 
+def drops(move):
+    """One after another, for as long as the can is tipped."""
+    (start, end), total, fall = iris.DRIPS, move["seconds"], .52
+    at = lambda second: iris.num(100 * (move["water"] + second) / total) + "%"
+    keys = "".join("%s,%s{transform:none;opacity:0}%s{transform:none;opacity:1}%s{transform:translateY(12px);opacity:.9}" % (
+        at(t), at(t + .01), at(t + .06), at(t + fall - .02)) for t in (start + i * fall for i in range(round((end - start) / fall))))
+    return "\n.drop{animation:drop %ds linear infinite}@keyframes drop{0%%{opacity:0}%s%s,100%%{transform:translateY(12px);opacity:0}}" % (total, keys, at(end + .05))
+
+
 def css(move, bug=False):
     """Timed to the watering: the can is in Iris's hand from 32.3% to 47%, and the plant grows at 41%. See iris.timed."""
     if move["water"] is None:
@@ -178,5 +187,4 @@ def css(move, bug=False):
 .rest{animation:rest 26s 1.5s step-end infinite}@keyframes rest{0%,47%{opacity:1}32.3%{opacity:0}}
 .was{animation:was 26s 1.5s both}@keyframes was{0%,41%{opacity:1}42%,100%{opacity:0}}
 .now{animation:now 26s 1.5s both}@keyframes now{0%,41%{transform:scale(.82);opacity:0}42%{opacity:1}45%{transform:scale(1.08)}47.5%,100%{transform:none;opacity:1}}
-.perk{animation:perk 26s 1.5s ease-in-out infinite}@keyframes perk{0%,41%,52%,100%{transform:none}43%{transform:scale(1.08,.92)}45%{transform:rotate(-5deg)}47%{transform:rotate(4deg)}49.5%{transform:rotate(-2deg)}}
-.drop{animation:drop 26s ease-in infinite}@keyframes drop{0%,36.4%,43.5%,100%{transform:none;opacity:0}36.5%,38.3%,40.1%{transform:none;opacity:1}38.2%,40%,41.8%{transform:translateY(12px);opacity:.9}43.4%{transform:translateY(12px);opacity:0}}""", move)
+.perk{animation:perk 26s 1.5s ease-in-out infinite}@keyframes perk{0%,41%,52%,100%{transform:none}43%{transform:scale(1.08,.92)}45%{transform:rotate(-5deg)}47%{transform:rotate(4deg)}49.5%{transform:rotate(-2deg)}}""", move) + drops(move)

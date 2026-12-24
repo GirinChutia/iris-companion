@@ -83,7 +83,18 @@ WATER = dict(
     left=[(0, 0, 0, 0), (.5, 0, 0, 0)] + swing(.5, 1) + [(3.5, 0, 0, 0), (3.9, 24, 24, 0), (4.1, 24, 24, 0), (4.7, 6, -28, 4), (5, 6, -30, -38), (6.9, 6, -30, -38),
           (7.2, 6, -28, 4), (7.8, 24, 24, 0), (8, 24, 24, 0), (8.3, 4, 30, 6), (8.6, -10, -26, -16), (8.9, 0, 8, 4), (9.3, 0, 0, 0)] + swing(9.6, 1) + [(13, 0, 0, 0)],
     right=[(0, 0, 0, 0), (.5, 0, 0, 0)] + swing(.5, -1) + [(8.1, 0, 0, 0), (8.3, -4, 24, -6), (8.6, 10, -26, 16), (8.9, 0, 8, -4), (9.3, 0, 0, 0)] + swing(9.6, -1) + [(13, 0, 0, 0)])
-HELD_FROM, HELD_TO = 4, 7.8   # when the can is in its hand
+# more time: the water runs for longer, and then it stays to look at what has grown
+POURS, LOOKS = (5.9, 5.5), (9.3, 2)
+
+
+def longer(t):
+    return t + sum(more for after, more in (POURS, LOOKS) if t > after)
+
+
+WATER.update({name: [(longer(key[0]), *key[1:]) for key in keys] for name, keys in WATER.items() if name not in ("seconds", "steps", "smile")},
+             seconds=longer(WATER["seconds"]), steps=tuple(map(longer, WATER["steps"])), smile=[(10.5, 16.5)])
+HELD_FROM, HELD_TO = 4, longer(7.8)       # when the can is in its hand
+DRIPS = 5.1, longer(6.6)                  # when water comes out of it
 
 MOVES = {
     "chill": dict(seconds=0, hands=((-78, 36, 18), (78, 36, 18)), blush=.45, face=dict(size=.95, mouth="soft"), then=dict(eyes="happy", mouth="soft")),
@@ -348,7 +359,7 @@ def play(name, dice, lines, night=False):
 
 def timed(css, move):
     """Keyframes for the watering, made for 26 seconds with the walk starting at 4.4, put where it comes in this move."""
-    css = re.sub(r"([\d.]+)%(?=[,{])", lambda at: at[0] if at[1] in ("0", "100") else num(100 * (float(at[1]) * .26 - 4.4 + move["water"]) / move["seconds"]) + "%", css)
+    css = re.sub(r"([\d.]+)%(?=[,{])", lambda at: at[0] if at[1] in ("0", "100") else num(100 * (longer(float(at[1]) * .26 - 4.4) + move["water"]) / move["seconds"]) + "%", css)
     return re.sub(r"(?<= )26s\b", "%ds" % move["seconds"], css)
 
 

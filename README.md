@@ -56,12 +56,12 @@ Your own moments come first, and stay for about 12 hours. A holiday stays all da
 | You made a new repository | hops, then jumps and spins as plus signs pop up | "a new project just started!" |
 | Someone starred your work | dances as little stars pop up | "thanks for the star, octocat!" |
 
-Then it goes on, in rounds of about two minutes:
+Then it goes on, in rounds of about two and a half minutes:
 
 | Iris | For about |
 | :-- | :-- |
-| says hi, tells about your updates, your commits and your stars, and claps for the stars | 32 seconds |
-| waters its plant | 16 seconds |
+| says hi, tells about your updates, your commits and your stars, and claps for the stars | 44 seconds |
+| waters its plant, and stays to see it grow | 22 seconds |
 | puts on its headphones and listens to two songs that fit the day | 40 seconds |
 | reads four headlines in the newspaper, if you turned on the news | 40 seconds |
 

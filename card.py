@@ -26,6 +26,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 W, H = 830, 300
 ROOM = 455   # how wide the big words can get before they reach the plant
 RIGHT = 786  # where Iris's words end: as far from the edge as the name is from the other one
+HOT = 'url(#hot)" stroke="url(#hot)" stroke-width=".45'   # words in color are a little bolder, too
 LETTER = .57 # every letter of Iris's own font is this wide
 THEMES = {
     "light": dict(paper="#f4f0e8", text="#26211f", quiet="#7b736c"),
@@ -66,6 +67,9 @@ def speak(lines, theme):
         return all_of.index(lasts)
 
     for i, one in enumerate(lines):
+        if not one["say"]:
+            start += one["lasts"]
+            continue
         size, k = 14.5, kind(times, one["lasts"])
         words = [(word.replace("*", ""), word.startswith("*")) for word in one["say"].split()]
         fits = rows(words, 262, size)
@@ -86,8 +90,8 @@ def speak(lines, theme):
                 continue
             x = RIGHT - len(text) * LETTER * size
             for word, bright in row:
-                art += '<text class="i w%d" style="animation-delay:%.2fs" x="%.1f" y="%.1f" font-size="%.1f" fill="%s"%s>%s</text>' % (
-                    k, start + .1 + count * .12, x, y, size, hot if bright else ink, hidden, html.escape(word))
+                art += '<text class="i %s%d" style="animation-delay:%.2fs" x="%.1f" y="%.1f" font-size="%.1f" fill="%s"%s>%s</text>' % (
+                    "b" if bright else "w", k, start + .1 + count * .18, x, y, size, HOT if bright else ink, hidden, html.escape(word))
                 x += (len(word) + 1) * LETTER * size
                 count += 1
         out += art if alone else '<g class="t%d" style="animation-delay:%.2fs">%s</g>' % (k, start, art)
@@ -96,18 +100,21 @@ def speak(lines, theme):
             above += '<text class="i l%d" style="animation-delay:%.2fs" x="%s" y="31" font-size="11.5" text-anchor="end" fill="%s"%s>%s</text>' % (
                 kind(spans, sum(other["lasts"] for other in lines[i:last])), start, RIGHT, t["quiet"], hidden, html.escape(one["label"]))
         start += one["lasts"]
-    arrive = "opacity:0;transform:translateY(9px);animation-timing-function:cubic-bezier(.16,1,.3,1)"
+    violet = "#7a4fc4" if light else "#bda6ff"
+    above = ('<linearGradient id="hot" gradientUnits="userSpaceOnUse" x1="%d" x2="%d"><stop stop-color="%s"/><stop offset="1" stop-color="%s"/></linearGradient>' % (RIGHT - 270, RIGHT, hot, violet)) + above
+    arrive = "opacity:0;transform:translateY(7px);animation-timing-function:cubic-bezier(.22,.8,.3,1)"
     css = "\n@keyframes arrive{from{%s}}" % arrive
     if alone:
-        return "<g>%s%s</g>" % (above, out), css + "\n.w0,.l0{animation:arrive 1.2s backwards}"
+        return "<g>%s%s</g>" % (above, out), css + "\n.w0,.b0,.l0{animation:arrive 1.8s backwards}"
 
     def at(second):
         return "%.2f%%" % (100 * second / total)
 
     leave = "animation-timing-function:cubic-bezier(.4,0,.8,.6)"
     for k, lasts in enumerate(times):
-        css += "\n.w%d{animation:w%d %ss infinite backwards}@keyframes w%d{0%%,%s,100%%{%s}%s,%s{opacity:1;transform:none}}" % (
-            k, k, iris.num(total), k, at(lasts + .02), arrive, at(1.4), at(lasts))
+        for name, color, settled in (("w", "fill:%s;" % iris.mix(hot, violet, .5), "fill:%s;" % ink), ("b", "", "")):   # each word comes in color, and settles
+            css += "\n.%s%d{animation:%s%d %ss infinite backwards}@keyframes %s%d{0%%,%s,100%%{%s%s}%s{opacity:1;transform:none;%s}%s,%s{opacity:1;transform:none;%s}}" % (
+                name, k, name, k, iris.num(total), name, k, at(lasts + .02), color, arrive, at(1.3), color, at(3.2 if color else 1.4), at(lasts), settled)
         css += "\n.t%d{animation:t%d %ss infinite}@keyframes t%d{0%%,%s{opacity:1;transform:none;%s}%s{opacity:0;transform:translateY(-6px)}99.99%%{opacity:0;transform:none}100%%{opacity:0}}" % (
             k, k, iris.num(total), k, at(lasts - 1), leave, at(lasts - .3))
     for k, lasts in enumerate(spans):
@@ -169,6 +176,8 @@ def card(theme, me, scene, waterings=6, flower=None, seed=""):
             flying += visitor.dip("d%d" % i, sat.pop(i), total, 2.3, 1.5 if i % 2 else -1.5) + ".d%d{transform-origin:%.1fpx %dpx}" % (i, x, 142 + lower)
     spoken = []
     for i, one in enumerate(lines):   # each thing once, with its label where that changes
+        if not one["say"]:
+            continue
         saying = (one["label"] + " " if one["label"] and (not i or one["label"] != lines[i - 1]["label"]) else "") + one["say"].replace("*", "")
         spoken += [saying] if saying not in spoken else []
     about = ". ".join(filter(None, (me["name"], me["role"], me["fields"]))) + ". Iris, a small robot, says: " + ". ".join(spoken)
@@ -238,8 +247,7 @@ def main():
 
     if args.move:
         waterings, seed = max(args.waterings, 1), me["name"] + args.move
-        plant = [world.THIRSTY, world.GROWN[min(room.step_of(waterings), room.FULL) - 1]] if args.water else []
-        scene = dict(move=args.move, lines=world.lines(args.move, args.say, plant, args.song, [(one, "") for one in args.headline]), night=args.night, bug=args.bug)
+        scene = dict(move=args.move, lines=world.lines(args.move, args.say, args.song, [(one, "") for one in args.headline], args.water), night=args.night, bug=args.bug)
     else:
         token = os.environ.get("GITHUB_TOKEN")
         if not token or not args.user:
@@ -267,14 +275,14 @@ def main():
             if listed != readme:
                 with open(args.readme, "w", encoding="utf-8", newline="") as f:
                     f.write(listed)
-        scene = world.react(found, args.user, stars, holidays, now, paper, songs, min(room.step_of(plant["waterings"]), room.FULL))
+        scene = world.react(found, args.user, stars, holidays, now, paper, songs)
         waterings, seed = plant["waterings"], "%s %s" % (args.user.lower(), now.date())
         save(memory, json.dumps(keep, indent=1) + "\n")
     if flower == "language":
         flower = None if args.move else world.language(found)
     for theme in THEMES:
         save(os.path.join(args.out, theme + ".svg"), card(theme, me, scene, waterings, flower, seed))
-    print("%s: %s" % (scene["move"], " / ".join(one["say"] for one in scene["lines"])))
+    print("%s: %s" % (scene["move"], " / ".join(one["say"] or "(the plant)" for one in scene["lines"])))
 
 
 if __name__ == "__main__":
