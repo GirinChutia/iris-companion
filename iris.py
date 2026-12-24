@@ -162,12 +162,6 @@ MOVES["news"] = dict(
     roll=[(0, 0), (2, -1.1), (5, 1), (7, 0)], stretch=[(0, 1), (1.8, 1.01), (3.5, 1), (5.2, 1.01), (7, 1)],
     left=resting(7), right=resting(7), css="""
 .scan{animation:scan 7s .5s ease-in-out infinite}@keyframes scan{0%,100%{transform:translate(2px,-3px)}14%{transform:translate(-9px,-3px)}32%{transform:translate(9px,-3px)}37%{transform:translate(-9px,0)}55%{transform:translate(9px,0)}60%{transform:translate(-9px,3px)}80%{transform:translate(9px,3px)}}""")
-# an ordinary day, but its face shows your week for a moment
-MOVES["week"] = dict(MOVES["chill"], week=(2, 5, 3, 0, 6, 1, 5), css=MOVES["chill"]["css"] + """
-.faces{animation:faces 26s 1.5s step-end infinite}@keyframes faces{0%,20%,84%{opacity:1}5.5%,69%{opacity:0}}
-.show{animation:show 26s 1.5s step-end infinite}@keyframes show{0%,20%,84%{opacity:0}5.5%,69%{opacity:1}}
-.bar{animation:bar 26s 1.5s cubic-bezier(.2,1.3,.4,1) infinite backwards}@keyframes bar{0%,5.5%,30%,69%{transform:scaleY(0)}8.5%,20%,72%,100%{transform:none}}""")
-
 POP = """
 .sign{animation:sign 2.8s infinite}@keyframes sign{0%{transform:scale(0) rotate(-120deg);animation-timing-function:cubic-bezier(.2,.9,.4,1)}14%{transform:scale(1.35) rotate(12deg)}22%,80%{transform:none}50%{transform:translateY(-4px) rotate(-10deg)}90%,100%{transform:scale(0) rotate(90deg)}}
 """
@@ -363,16 +357,6 @@ NEWSPAPER = (
     '<path d="M-20 20L-6 22M-20 26L-6 28M-20 32L-6 34M-41 39L-6 44M6 20L41 15M6 26L41 21M6 32L41 27M6 38L41 33M6 44L28 41" stroke="#a89d8f" stroke-width="2"/>')
 
 
-def bars(week):
-    """Seven days, each as tall as its commits. Today is in its own color."""
-    most, out = max(max(week), 1), ""
-    for i, commits in enumerate(week):
-        tall = max(4, 50 * commits / most)
-        out += '<rect class="bar" style="animation-delay:%.2fs;transform-origin:0 -46px" x="%s" y="%s" width="9" height="%s" rx="3" fill="%s"/>' % (
-            1.5 + i * .07, num(-45 + i * 13.5), num(-46 - tall), num(tall), BLUSH if i == 6 else FACE)
-    return out
-
-
 def confetti():
     spots = (-104, -120), (-50, -176), (-16, -168), (22, -180), (54, -164), (86, -150), (104, -112), (-116, -84), (108, -76)
     return "".join('<g transform="translate(%d %d) rotate(%d)"><rect class="bit" style="--dx:%.0fpx;--dy:%dpx;animation-delay:%.2fs" '
@@ -405,8 +389,6 @@ def draw(name):
         face += '<g class="then" opacity="0">%s</g>' % expression(**move["then"])
     if move.get("newspaper"):
         face = '<g class="scan">%s</g>' % face
-    if move.get("week"):
-        face = '<g class="faces">%s</g><g class="show" opacity="0">%s</g>' % (face, bars(move["week"]))
     behind, before = headphones() if move.get("headphones") else ("", slice_at(DEPTH + 8, NEWSPAPER) if move.get("newspaper") else "")
     front = (slice_at(DEPTH + .2, '<path d="%s" transform="scale(.86)" fill="url(#shade)"/><path d="%s" fill="url(#bezel)"/>' % (shell, pillow(-.5, 61.5, 49, .76)))
              + slice_at(DEPTH + .5, '<path d="%s" fill="url(#screen)"/>' % pillow(-.5, 59, 46.5, .76))

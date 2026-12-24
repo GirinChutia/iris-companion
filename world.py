@@ -7,6 +7,7 @@ Only public activity counts.
 """
 import datetime as dt
 import json
+import math
 import random
 import re
 import sys
@@ -117,15 +118,6 @@ def water(found, before, today):
     new = {day for day in days if day > before["last"]}
     return {"waterings": before["waterings"] + len(new), "last": max(new, default=before["last"])}
 
-
-
-def week(found, today):
-    """How many commits on each of the last seven days, today last."""
-    days = {}
-    for repo in found["contributionsCollection"]["commitContributionsByRepository"]:
-        for day in repo["contributions"]["nodes"]:
-            days[day["occurredAt"][:10]] = days.get(day["occurredAt"][:10], 0) + day["commitCount"]
-    return tuple(days.get((today - dt.timedelta(days=back)).isoformat(), 0) for back in range(6, -1, -1))
 
 
 def language(found):
@@ -240,23 +232,33 @@ def facts(found, nickname):
 def react(found, user, nickname, stars, holidays, now, paper=(), songs=None):
     """What Iris does now: the move, a quiet line above the words, and the words themselves."""
     nickname = nickname.replace("*", "")
+    worth = list(facts(found, nickname))
+
+    def between(label, things, every):
+        """The facts come up regularly, one after every few things."""
+        parts = max(1, len(things) // every)
+        if worth and len(things) == 1:
+            things, parts = things * len(worth), len(worth)
+        ends, say, labels = [math.ceil(len(things) * (i + 1) / parts) for i in range(parts)], [], []
+        for i, thing in enumerate(things):
+            say, labels = say + [thing], labels + [label]
+            if worth and i + 1 in ends:
+                say, labels = say + [worth[ends.index(i + 1) % len(worth)]], labels + ["%s on GitHub" % nickname]
+        return dict(say=say, label=labels)
     today = greeting(holidays, now.date())
     if today:
         return dict(move="party", say=[today])
     seen = sorted(news(found, user, nickname, stars), reverse=True)
     if seen and seen[0][0] > stamp(now - NEWS):
         _, move, words, bug = seen[0]
-        return dict(move=move, say=[words, *facts(found, nickname)], bug=bug)
+        return dict(move=move, say=[words, *worth], bug=bug)
     dice = random.Random("%s %s song" % (user.lower(), now.date()))
     if now.hour < 5 or now.hour >= 22:
-        return dict(move="night", label="Iris is listening to", say=[song(songs or {}, ["night"], dice)])
+        return dict(move="night", **between("Iris is listening to", [song(songs or {}, ["night"], dice)], 1))
     if now.hour >= 18:
         lately = [one for one in seen if one[0] > stamp(now - SAME_DAY)]
         moments = (["bug"] if any(one[3] for one in lately) else []) + (["star"] if any(one[1] == "joyful" for one in lately) else [])
-        return dict(move="music", label="Iris is listening to", say=[song(songs or {}, moments + (["weekend"] if now.weekday() > 4 else []), dice)])
+        return dict(move="music", **between("Iris is listening to", [song(songs or {}, moments + (["weekend"] if now.weekday() > 4 else []), dice)], 1))
     if now.hour < 12 and paper:
-        return dict(move="news", label="Iris is reading", say=[title for title, _ in paper])
-    commits = week(found, now.date())
-    if now.toordinal() % 2 and sum(commits) >= GOOD_WEEK:   # every other day
-        return dict(move="week", say=["%d *commits* this week" % sum(commits)], week=commits)
-    return dict(move="chill", say=["hi, i'm *Iris.*", *facts(found, nickname)])
+        return dict(move="news", **between("Iris is reading", [title for title, _ in paper], 3))
+    return dict(move="chill", say=["hi, i'm *Iris.*", *worth])

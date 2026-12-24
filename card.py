@@ -48,11 +48,12 @@ def rows(words, most, size):
     return lines
 
 
-def speak(said, label, theme, right):
+def speak(said, labels, theme, right):
     """What Iris says, one thing after another, each word floating in on its own. *Stars* mark the words in color."""
     t, light = THEMES[theme], theme == "light"
     hot = iris.mix(iris.LIMBS, "#7a2410", .28) if light else iris.mix(iris.LIMBS, "#ffffff", .15)
     ink = iris.mix(t["text"], t["paper"], .06)
+    label, spans = labels[0], set()
     total, lower, out, top = len(said) * TURN, 13 * (len(said) == 1), "", 0
     for i, words in enumerate(said):
         size, start = 16.5, .5 + i * TURN
@@ -83,7 +84,16 @@ def speak(said, label, theme, right):
                 count += 1
         out += '<g class="turn" style="animation-delay:%.1fs">%s</g>' % (start, art) if len(said) > 1 else art
     if label:
-        out = '<g class="words"><text class="i label" x="%s" y="%d" font-size="12.5" text-anchor="end" fill="%s">%s</text></g>%s' % (right, 33 + lower, t["quiet"], html.escape(label), out)
+        above, i = "", 0
+        while i < len(said):   # a label stays for as long as it's true
+            lasts = next((n for n in range(i, len(said)) if labels[n] != labels[i]), len(said)) - i
+            style = "" if lasts == len(said) else ' l%d" style="animation-delay:%.1fs"%s' % (lasts, .5 + i * TURN, ' opacity="0"' if i else "")
+            above += '<text class="i %s x="%s" y="%d" font-size="12.5" text-anchor="end" fill="%s">%s</text>' % (
+                style.strip() or 'label"', right, 33 + lower, t["quiet"], html.escape(labels[i]))
+            if style:
+                spans.add(lasts)
+            i += lasts
+        out = '<g class="words">%s</g>%s' % (above, out)
         seat = right - 24, 33 + lower - 10.5
     else:
         out, seat = '<g class="words">%s</g>' % out, (right - 26, top - 12.5)
@@ -91,10 +101,13 @@ def speak(said, label, theme, right):
     if len(said) == 1:
         css = "\n.wd{animation:arrive 1.2s backwards}"
     else:
-        css = ("\n.wd{animation:wd %ds infinite backwards}@keyframes wd{0%%{%s}%.2f%%,100%%{opacity:1;transform:none}}"
+        css = ("\n.wd{animation:wd %ds infinite backwards}@keyframes wd{0%%,%.2f%%,100%%{%s}%.2f%%,%.2f%%{opacity:1;transform:none}}"
                "\n.turn{animation:turn %ds infinite}@keyframes turn{0%%,%.2f%%{opacity:1;transform:none;animation-timing-function:cubic-bezier(.4,0,.8,.6)}"
                "%.2f%%{opacity:0;transform:translateY(-6px)}99.99%%{opacity:0;transform:none}100%%{opacity:0}}"
-               % (total, arrive, 120 / total, total, 100 * (TURN - .6) / total, 100 * TURN / total))
+               % (total, 100 * TURN / total + .02, arrive, 120 / total, 100 * TURN / total, total, 100 * (TURN - .6) / total, 100 * TURN / total))
+    for lasts in sorted(spans):
+        css += "\n.l%d{animation:l%d %ds infinite}@keyframes l%d{0%%{%s}%.2f%%,%.2f%%{opacity:1;transform:none;animation-timing-function:cubic-bezier(.4,0,.8,.6)}%.2f%%{opacity:0;transform:translateY(-6px)}100%%{opacity:0;transform:none}}" % (
+            lasts, lasts, total, lasts, arrive, 100 / total, 100 * (lasts * TURN - .6) / total, 100 * lasts * TURN / total)
     return out, "\n@keyframes arrive{from{%s}}.label{animation:arrive 1s .3s backwards}" % arrive + css, seat
 
 
@@ -137,29 +150,32 @@ def title(name, y, color, dice):
 
 
 def card(theme, me, scene, waterings=6, flower=None, seed=""):
-    """scene is what world.react returns: the move, the words, and maybe a quiet label above them, your week or a bug."""
+    """scene is what world.react returns: the move, the words, and maybe a bug and a quiet label above them, or one for each."""
     t, move, said, label, bug = THEMES[theme], scene["move"], scene["say"], scene.get("label", ""), scene.get("bug", False)
-    if scene.get("week"):
-        iris.MOVES["week"]["week"] = scene["week"]
+    labels = label if isinstance(label, list) else [label] * len(said)
     dice = random.Random(seed)
     waters = iris.MOVES[move].get("waters")
     right = {"news": 652, "music": 626, "night": 626, "excited": 602}.get(move, 640 if waters else 630)
     lower = 14 * (not me["role"]) + 14 * (not me["fields"])   # with less to say, the words sit a little lower
     name, letters = title(me["name"], 142 + lower, t["text"], dice)
-    words, talking, seat = speak(said, label, theme, right)
+    words, talking, seat = speak(said, labels, theme, right)
     guest, shine, flying, sat, total = visitor.visit(room.perch(waterings, waters), seat, letters, theme, dice)
     for i, x, _ in letters:
         if i in sat:
             flying += visitor.dip("d%d" % i, sat.pop(i), total, 2.3, 1.5 if i % 2 else -1.5) + ".d%d{transform-origin:%.1fpx %dpx}" % (i, x, 142 + lower)
     flying += visitor.dip("words", sat["words"], total, 1.5)
     x, y, size = room.spot(move)
-    spoken = " ".join(filter(None, (label, ". ".join(words.replace("*", "") for words in said))))
-    about = ". ".join(filter(None, (me["name"], me["role"], me["fields"]))) + ". " + (spoken if label else "Iris, a small robot, says: " + spoken)
+    spoken = []
+    for i, one in enumerate(said):   # each thing once, with its label where that changes
+        one = (labels[i] + " " if labels[i] and labels[i] != (labels[i - 1] if i else "") else "") + one.replace("*", "")
+        spoken += [one] if one not in spoken else []
+    spoken = ". ".join(spoken)
+    about = ". ".join(filter(None, (me["name"], me["role"], me["fields"]))) + ". " + (spoken if labels[0] else "Iris, a small robot, says: " + spoken)
     big = me["name"] + me["role"] + me["fields"]
     lines = line(me["role"], 46, 186 + lower, 20, t["text"]) + line(me["fields"], 46, (214 if me["role"] else 186) + lower, 16, t["quiet"])
     return f'''<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" role="img" aria-label="{html.escape(about)}">
 <style>
-{typeface(big, label + "".join(said))}{talking}
+{typeface(big, "".join(labels + said))}{talking}
 .letter{{animation:arrive .9s backwards}}.name{{animation:arrive 1.2s .2s backwards}}
 {iris.css(move)}{room.css(move, bug)}{flying}
 @media (prefers-reduced-motion:reduce){{*{{animation:none!important}}}}
@@ -200,7 +216,7 @@ def main():
     args.add_argument("--out", default="iris", help="the folder to save in")
     args.add_argument("--move", choices=iris.MOVES, help="try a move, without asking GitHub")
     args.add_argument("--say", nargs="+", default=["hi, i'm *Iris.*"], help="what Iris says with --move. *Stars* mark words in color")
-    args.add_argument("--label", default="", help='a quiet line above it, like "Iris is reading"')
+    args.add_argument("--label", nargs="+", default=[], help='a quiet line above it, like "Iris is reading", or one for each thing it says')
     args.add_argument("--bug", action="store_true", help="with --move: a ladybug")
     args.add_argument("--waterings", type=int, default=6, help="how far the plant has grown, with --move: it blooms at 6")
     args = args.parse_args()
@@ -218,7 +234,7 @@ def main():
             f.write(text)
 
     if args.move:
-        scene = dict(move=args.move, say=args.say, label=args.label, bug=args.bug)
+        scene = dict(move=args.move, say=args.say, label=args.label if len(args.label) > 1 else "".join(args.label), bug=args.bug)
         waterings, seed = max(args.waterings, 1), me["name"] + args.move
     else:
         token = os.environ.get("GITHUB_TOKEN")

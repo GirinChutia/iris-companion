@@ -1,11 +1,12 @@
 # Iris Companion
 
-Iris is a small robot who lives at the top of your GitHub profile. It cheers when you ship something, start a project or get a star. The rest of the day it reads the news, listens to music and looks after a small plant that grows when you commit. Sometimes a butterfly sits on your name.
+Iris is a small guy who lives at the top of your GitHub profile. It cheers when you ship something, start a project or get a star. The rest of the day it reads the news, listens to music and looks after a small plant that grows when you commit. Sometimes a butterfly sits on your name.
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="examples/confident/dark.svg">
-  <img alt="A profile card with a name and role on the left. On the right, a small round robot winks with a thumbs up and says: Ada shipped an update!" src="examples/confident/light.svg" width="830">
-</picture>
+<img alt="A light profile card with a name and role on the left. On the right, a small round robot winks with a thumbs up and says: Ada shipped an update!" src="examples/confident/light.svg" width="830">
+
+It has a dark side too:
+
+<img alt="The same card in dark colors" src="examples/confident/dark.svg" width="830">
 
 ## Add Iris to your profile
 
@@ -63,13 +64,15 @@ The rest of the time, Iris has its own day:
 | When | Iris |
 | :-- | :-- |
 | Morning, 5 to 12 | reads the news, if you turned it on |
-| Afternoon, 12 to 6 | waters its plant, or shows your week on its face |
+| Afternoon, 12 to 6 | waters its plant |
 | Evening, 6 to 10 | listens to a song that fits your day |
 | Night, 10 to 5 | listens to a quiet one, with its eyes closed |
 
+Between the headlines, the songs and everything else, Iris keeps telling visitors about you: your commits this week, and the stars on your projects. Only a holiday has the card to itself.
+
 Set your [`timezone`](#make-it-yours), or Iris lives in UTC. You can change its colors, its songs and more, too.
 
-Iris only mentions your commits this week or your stars when there are at least 5 commits or 10 stars. It never points out a quiet week, and it never looks sad.
+It only mentions them from 5 commits or 10 stars up. It never points out a quiet week, and it never looks sad.
 
 Only public activity counts.
 
@@ -130,18 +133,28 @@ Save the file, then run **iris** again from the Actions tab to see the change. I
 | `user` | Whose public activity Iris follows | The owner of the repository |
 | `path` | The folder to save Iris in | `iris` |
 
+### Light and dark
+
+Iris draws both cards every time. The lines from step 3 show the light one, and switch to the dark one for visitors who use GitHub in dark mode. To show the light one to everybody, use only this:
+
+```html
+<img alt="Your Name. Iris, a small robot, keeps me company." src="iris/light.svg" width="830">
+```
+
+For the dark one, write `iris/dark.svg` instead.
+
 ### Colors
 
 `color` can be `oat latte`, `lavender`, `peach`, `sage`, `misty blue` or `dusty rose`:
 
-<p>
-  <img alt="Iris in oat latte" src="examples/colors/oat-latte/dark.svg" width="49%">
-  <img alt="Iris in lavender" src="examples/colors/lavender/dark.svg" width="49%">
-  <img alt="Iris in peach" src="examples/colors/peach/dark.svg" width="49%">
-  <img alt="Iris in sage" src="examples/colors/sage/dark.svg" width="49%">
-  <img alt="Iris in misty blue" src="examples/colors/misty-blue/dark.svg" width="49%">
-  <img alt="Iris in dusty rose" src="examples/colors/dusty-rose/dark.svg" width="49%">
-</p>
+| | Light | Dark |
+| :-- | :-- | :-- |
+| `oat latte` | <img alt="Iris in oat latte, light" src="examples/colors/oat-latte/light.svg" width="380"> | <img alt="Iris in oat latte, dark" src="examples/colors/oat-latte/dark.svg" width="380"> |
+| `lavender` | <img alt="Iris in lavender, light" src="examples/colors/lavender/light.svg" width="380"> | <img alt="Iris in lavender, dark" src="examples/colors/lavender/dark.svg" width="380"> |
+| `peach` | <img alt="Iris in peach, light" src="examples/colors/peach/light.svg" width="380"> | <img alt="Iris in peach, dark" src="examples/colors/peach/dark.svg" width="380"> |
+| `sage` | <img alt="Iris in sage, light" src="examples/colors/sage/light.svg" width="380"> | <img alt="Iris in sage, dark" src="examples/colors/sage/dark.svg" width="380"> |
+| `misty blue` | <img alt="Iris in misty blue, light" src="examples/colors/misty-blue/light.svg" width="380"> | <img alt="Iris in misty blue, dark" src="examples/colors/misty-blue/dark.svg" width="380"> |
+| `dusty rose` | <img alt="Iris in dusty rose, light" src="examples/colors/dusty-rose/light.svg" width="380"> | <img alt="Iris in dusty rose, dark" src="examples/colors/dusty-rose/dark.svg" width="380"> |
 
 `flower` can be:
 
@@ -215,7 +228,7 @@ You only need Python 3.9 or newer.
 python3 card.py --name "Your Name" --role "What you do" --move joyful --say "hello there!"
 ```
 
-This saves `dark.svg` and `light.svg` in a folder called `iris`. The moves are `chill`, `week`, `news`, `music`, `night`, `confident`, `excited`, `joyful` and `party`. Put stars around a word to color it, like `"hello *there!*"`. Add `--waterings 3` to see the plant at another step.
+This saves `dark.svg` and `light.svg` in a folder called `iris`. The moves are `chill`, `news`, `music`, `night`, `confident`, `excited`, `joyful` and `party`. Put stars around a word to color it, like `"hello *there!*"`. Add `--waterings 3` to see the plant at another step.
 
 ## Good to know
 

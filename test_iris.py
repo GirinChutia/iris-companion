@@ -62,10 +62,19 @@ class Reactions(unittest.TestCase):
         self.assertEqual(does(commits=22, stars=1234)[1][1:], ["22 commits this week", "1,234 stars on Ada's projects"])
         self.assertEqual(does(commits=4, stars=9)[1][1:], [])
 
-    def test_the_week_shows_every_other_afternoon_and_only_a_good_one(self):
-        tomorrow = NOW + dt.timedelta(days=1)
-        self.assertEqual(sorted(does(commits=22, now=now)[0] for now in (NOW, tomorrow)), ["chill", "week"])
-        self.assertEqual({does(commits=4, now=now)[0] for now in (NOW, tomorrow)}, {"chill"})
+    def test_your_numbers_come_up_all_day(self):
+        paper, both = [["Story %d" % i, "https://a.b"] for i in range(10)], ["22 commits this week", "50 stars on Ada's projects"]
+        at = lambda hour, **seen: react(now=NOW.replace(hour=hour), paper=paper, songs={"quiet": [("Yellow", "")]}, **seen)
+        news = at(8, commits=22, stars=50)
+        self.assertEqual([i for i, one in enumerate(news["say"]) if one in both], [4, 8, 12])
+        self.assertEqual([one for one in news["say"] if one not in both], [title for title, _ in paper])
+        self.assertEqual([label == "Ada on GitHub" for label in news["label"]], [one in both for one in news["say"]])
+        for hour in (2, 19, 23):
+            self.assertEqual(at(hour, commits=22, stars=50)["say"], ["*Yellow*", both[0], "*Yellow*", both[1]])
+            self.assertEqual(at(hour, commits=22)["say"], ["*Yellow*", both[0]])
+            self.assertEqual(at(hour, commits=4)["say"], ["*Yellow*"])
+        self.assertEqual(at(14, commits=22, stars=50)["say"][1:], both)
+        self.assertEqual(react(commits=22, stars=50, pulls=[(5, PUBLIC)])["say"][1:], both)
 
     def test_a_day(self):
         paper, songs = [["A headline", "https://a.b"]], world.read_songs("quiet: Tanha Dil by Shaan\nnight: O Sanam by Lucky Ali\nbug: Fix You by Coldplay")
@@ -218,6 +227,13 @@ class Drawing(unittest.TestCase):
                     xml.dom.minidom.parseString(card.card(theme, me, dict(move=move, say=["it's *<me>* & you", "two"], label="so", bug=True), flower="#3572A5"))
         for waterings in range(1, 12):
             xml.dom.minidom.parseString(card.card("dark", me, dict(move="chill", say=["hi"]), waterings))
+
+    def test_a_label_changes_with_what_it_is_about(self):
+        me = {"name": "Ada", "role": "", "fields": ""}
+        art = card.card("light", me, dict(move="news", say=["one", "two", "22 commits this week"], label=["Iris is reading"] * 2 + ["Ada on GitHub"]))
+        xml.dom.minidom.parseString(art)
+        self.assertEqual([art.count(">%s</text>" % label) for label in ("Iris is reading", "Ada on GitHub")], [1, 1])
+        self.assertIn("Iris is reading one. two. Ada on GitHub 22 commits this week", art)
 
     def test_iris_walks_as_far_as_the_plant_and_comes_home(self):
         for move in iris.MOVES.values():
