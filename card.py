@@ -184,7 +184,7 @@ def card(theme, me, scene, waterings=6, flower=None, seed=""):
             continue
         saying = (one["label"] + " " if one["label"] and (not i or one["label"] != lines[i - 1]["label"]) else "") + one["say"].replace("*", "")
         spoken += [saying] if saying not in spoken else []
-    about = ". ".join(filter(None, (me["name"], me["role"], me["fields"]))) + ". Iris, a small robot, says: " + ". ".join(spoken)
+    about = ". ".join(filter(None, (me["name"], me["role"], me["fields"]))) + ". Iris, a tiny housemate, says: " + ". ".join(spoken)
     below = line(me["role"], 46, 186 + lower, 20, t["text"]) + line(me["fields"], 46, (214 if me["role"] else 186) + lower, 16, t["quiet"])
     return f'''<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" role="img" aria-label="{html.escape(about)}">
 <style>
