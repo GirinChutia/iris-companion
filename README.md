@@ -1,18 +1,20 @@
+<picture><source media="(prefers-color-scheme: dark)" srcset="examples/hero/dark.svg"><img alt="A card with the name Iris on the left. On the right, Iris, small and round, stands on a ledge beside a potted flower and asks: is this ledge taken?" src="examples/hero/light.svg" width="830"></picture>
+
 # Iris Companion
 
-Iris is a small guy who lives at the top of your GitHub profile. It cheers when you ship something, start a project or get a star. Then it looks after a small plant that grows when you commit, listens to music and reads the news. Sometimes a butterfly sits on your name.
+**There's an empty ledge at the top of your GitHub profile. Iris would like to live there.**
 
-<img alt="A light profile card with a name and role on the left. On the right, a small round robot winks with a thumbs up and says: 3 updates shipped this week, 8 this month" src="examples/confident/light.svg" width="830">
+Iris is a tiny housemate with big headphones, a potted flower and strong feelings about pull requests. Merge one and it does a flip. When someone stars your work, it dances and says thank you. Every day you commit, its flower grows a little.
 
-It has a dark side too:
+Between celebrations it listens to music and reads the paper, and now and then a butterfly lands on your name. All it needs is one file in your profile repository and a line in your README.
 
-<img alt="The same card in dark colors" src="examples/confident/dark.svg" width="830">
+**[Move Iris in](#move-iris-in)** · **[See what it does](#what-gets-iris-dancing)** · **[Decorate](#make-it-yours)**
 
-## Add Iris to your profile
+## Move Iris in
 
-You need the repository that has the same name as your username. [GitHub explains how to make one](https://docs.github.com/en/account-and-profile/setting-up-and-managing-your-github-profile/customizing-your-profile/managing-your-profile-readme).
+The ledge is in your profile repository, the one with the same name as your username. If you don't have one yet, [GitHub shows you how to make it](https://docs.github.com/en/account-and-profile/setting-up-and-managing-your-github-profile/customizing-your-profile/managing-your-profile-readme).
 
-**1.** Add this file to it as `.github/workflows/iris.yml`, with your own words:
+**1. Sign the lease.** Save this in that repository as `.github/workflows/iris.yml`, with your own words at the end:
 
 ```yaml
 name: iris
@@ -30,62 +32,61 @@ jobs:
       - uses: GirinChutia/iris-companion@v1
         with:
           name: Your Name
-          role: What you do
-          fields: A few, things, you love
+          role: What you do all day
+          fields: What you'd talk about all night
 ```
 
-**2.** Open the **Actions** tab, choose **iris**, and press **Run workflow**.
+**2. Hand over the keys.** Open the **Actions** tab, choose **iris**, and click **Run workflow**. Iris draws itself into a folder called `iris`.
 
-**3.** Put this at the top of your README:
+**3. Open the curtains.** Put this at the top of your profile's README:
 
 ```html
-<img alt="Your Name. Iris, a small robot, keeps me company." src="iris/light.svg" width="830">
+<img alt="Your Name. Iris, my tiny housemate, keeps me company." src="iris/light.svg" width="830">
 ```
 
-Iris redraws the card every six hours. You don't have to do anything else.
+Your name goes on the door:
 
-## What Iris does
+<picture><source media="(prefers-color-scheme: dark)" srcset="examples/confident/dark.svg"><img alt="A profile card with a name and role on the left. On the right, Iris winks with a thumbs up and says: 3 updates shipped this week, 8 this month" src="examples/confident/light.svg" width="830"></picture>
 
-Your own moments come first, and stay for about 12 hours. A holiday stays all day.
+Iris redraws the card every six hours, so it keeps up with you by itself.
+
+## What gets Iris dancing
+
+Your news comes first. Iris celebrates it for about 12 hours, and a holiday all day.
 
 | When | Iris | and says |
 | :-- | :-- | :-- |
-| It's one of your holidays | dances and throws confetti | "happy new year!" |
-| You merged a pull request | does a flip, and winks as check marks pop up | "3 updates shipped this week, 8 this month" |
-| It fixed a bug | does the same, and a ladybug walks by | "a bug got fixed! the ladybug can stay" |
-| You made a new repository | hops, then jumps and spins as plus signs pop up | "a new project just started!" |
-| Someone starred your work | dances as little stars pop up | "a new star! thank you, octocat" |
+| you merge a pull request | does a flip, then winks as check marks pop up | "3 updates shipped this week, 8 this month" |
+| the pull request fixed a bug | does the same flip while a ladybug strolls past | "a bug got fixed! the ladybug can stay" |
+| you make a new repository | hops, jumps and spins among plus signs | "a new project just started!" |
+| someone stars your work | dances under little stars | "a new star! thank you, octocat" |
+| it's one of your holidays | dances and throws confetti | "happy new year!" |
 
-Then it goes on, in rounds of about two and a half minutes:
+After that, life on the ledge goes round in about two and a half minutes. Iris says hi and tells visitors what's fresh from your GitHub, with a clap for your stars. It waters the plant and stays to watch it grow. Then come a song and, if you [turn on the news](#news), five headlines. In between it stretches, sways and looks around, in a new order every day.
 
-| Iris | For about |
-| :-- | :-- |
-| says hi, tells what's fresh from your GitHub: updates, commits and stars, and claps for the stars | 44 seconds |
-| waters its plant, and stays to see it grow | 22 seconds |
-| puts on its headphones and listens to a song that fits the day | 40 seconds |
-| reads its top five headlines in the newspaper, if you turned on the news | 50 seconds |
+### House rules
 
-In between it looks around, stretches or sways, in a new order every day. Late at night, from 10 to 5, it listens to something quiet with its eyes closed. An update is a pull request that you merged.
+- Iris never mentions a quiet week, and it never looks sad.
+- It brings up commits only when there are 5 or more this week, and stars from 10 up.
+- It sees your public activity and nothing else.
 
-Set your [`timezone`](#make-it-yours), or Iris lives in UTC. You can change its colors, its songs and more, too.
+## The plant only ever grows
 
-It only mentions commits when there are 5 this week, and stars from 10 up. A month is the last 30 days. It never points out a quiet week, and it never looks sad.
+<picture><source media="(prefers-color-scheme: dark)" srcset="examples/plant/1/dark.svg"><img alt="The plant after 1 watering" src="examples/plant/1/light.svg" width="124"></picture> <picture><source media="(prefers-color-scheme: dark)" srcset="examples/plant/2/dark.svg"><img alt="The plant after 2 waterings" src="examples/plant/2/light.svg" width="124"></picture> <picture><source media="(prefers-color-scheme: dark)" srcset="examples/plant/3/dark.svg"><img alt="The plant after 3 waterings" src="examples/plant/3/light.svg" width="124"></picture> <picture><source media="(prefers-color-scheme: dark)" srcset="examples/plant/4/dark.svg"><img alt="The plant after 4 waterings" src="examples/plant/4/light.svg" width="124"></picture> <picture><source media="(prefers-color-scheme: dark)" srcset="examples/plant/5/dark.svg"><img alt="The plant after 5 waterings" src="examples/plant/5/light.svg" width="124"></picture> <picture><source media="(prefers-color-scheme: dark)" srcset="examples/plant/6/dark.svg"><img alt="The plant after 6 waterings" src="examples/plant/6/light.svg" width="124"></picture>
 
-Only public activity counts.
+The plant is an iris too. Each day you commit waters it once, and it gets a little taller, with bigger leaves and a bigger flower. It is fully grown after six waterings and stays for four more, and then Iris starts again with a new little one.
 
-## The plant
-
-The plant is an iris too. It starts small, with a tiny flower. Every day you commit waters it once, and it grows a little: taller, with bigger leaves and a bigger flower. After six waterings it is fully grown. It stays for four more, and then Iris gets a new little one. A quiet day only means the plant waits. It never wilts.
+If you take a week off, the plant waits for you. It can't wilt.
 
 ## Make it yours
 
-Everything is set in one place: under `with:` in `.github/workflows/iris.yml`. Here is an example with almost everything. Copy the lines you want and leave out the rest, because nothing here is required.
+You decorate in one place: under `with:` in `.github/workflows/iris.yml`. This example has almost everything in it. Take the lines you like and leave the rest, because none of them are required.
 
 ```yaml
         with:
           name: Your Name
-          role: What you do
-          fields: A few, things, you love
+          role: What you do all day
+          fields: What you'd talk about all night
           color: lavender
           flower: gold
           timezone: Asia/Kolkata
@@ -109,51 +110,48 @@ Save the file, then run **iris** again from the Actions tab to see the change. I
 | :-- | :-- | :-- |
 | `name` | The big line | The name on your profile |
 | `role`, `fields` | The two smaller lines | They stay empty |
-| `color` | The color of Iris | `oat latte` |
-| `flower` | The color of the flower | `pink` |
-| `timezone` | Where you are, for your holidays, and for quiet music at your night | `UTC` |
-| `news` | `on`, and Iris reads the news | `off` |
+| `color` | The [color of Iris](#colors) | `oat latte` |
+| `flower` | The [color of the flower](#colors) | `pink` |
+| `timezone` | Where you are, so holidays and quiet nights come at the right time | `UTC` |
+| `news` | `on`, and Iris [reads the paper](#news) | `off` |
 | `skip` | Words that keep a headline out, with commas between them | Nothing is kept out |
-| `songs` | What Iris listens to | Its own songs |
-| `holidays` | The days you celebrate | New Year's Eve and New Year's Day |
+| `songs` | [What Iris listens to](#songs) | Its own songs |
+| `holidays` | [The days you celebrate](#holidays) | New Year's Eve and New Year's Day |
 | `user` | Whose public activity Iris follows | The owner of the repository |
 | `path` | The folder to save Iris in | `iris` |
 
-### Light and dark
-
-The card is light for everybody. Iris draws a dark one every time too. To switch to it for visitors who use GitHub in dark mode, use this in your README instead:
-
-```html
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="iris/dark.svg">
-  <img alt="Your Name. Iris, a small robot, keeps me company." src="iris/light.svg" width="830">
-</picture>
-```
-
-To show the dark one to everybody, write `iris/dark.svg` in the line from step 3.
-
 ### Colors
 
-`color` can be `oat latte`, `lavender`, `peach`, `sage`, `misty blue` or `dusty rose`:
+| `oat latte` | `lavender` | `peach` | `sage` | `misty blue` | `dusty rose` |
+| :-: | :-: | :-: | :-: | :-: | :-: |
+| <a href="examples/colors/oat-latte/light.svg"><picture><source media="(prefers-color-scheme: dark)" srcset="examples/lineup/oat-latte/dark.svg"><img alt="Iris in oat latte" src="examples/lineup/oat-latte/light.svg" width="108"></picture></a> | <a href="examples/colors/lavender/light.svg"><picture><source media="(prefers-color-scheme: dark)" srcset="examples/lineup/lavender/dark.svg"><img alt="Iris in lavender" src="examples/lineup/lavender/light.svg" width="108"></picture></a> | <a href="examples/colors/peach/light.svg"><picture><source media="(prefers-color-scheme: dark)" srcset="examples/lineup/peach/dark.svg"><img alt="Iris in peach" src="examples/lineup/peach/light.svg" width="108"></picture></a> | <a href="examples/colors/sage/light.svg"><picture><source media="(prefers-color-scheme: dark)" srcset="examples/lineup/sage/dark.svg"><img alt="Iris in sage" src="examples/lineup/sage/light.svg" width="108"></picture></a> | <a href="examples/colors/misty-blue/light.svg"><picture><source media="(prefers-color-scheme: dark)" srcset="examples/lineup/misty-blue/dark.svg"><img alt="Iris in misty blue" src="examples/lineup/misty-blue/light.svg" width="108"></picture></a> | <a href="examples/colors/dusty-rose/light.svg"><picture><source media="(prefers-color-scheme: dark)" srcset="examples/lineup/dusty-rose/dark.svg"><img alt="Iris in dusty rose" src="examples/lineup/dusty-rose/light.svg" width="108"></picture></a> |
 
-| | Light | Dark |
-| :-- | :-- | :-- |
-| `oat latte` | <img alt="Iris in oat latte, light" src="examples/colors/oat-latte/light.svg" width="380"> | <img alt="Iris in oat latte, dark" src="examples/colors/oat-latte/dark.svg" width="380"> |
-| `lavender` | <img alt="Iris in lavender, light" src="examples/colors/lavender/light.svg" width="380"> | <img alt="Iris in lavender, dark" src="examples/colors/lavender/dark.svg" width="380"> |
-| `peach` | <img alt="Iris in peach, light" src="examples/colors/peach/light.svg" width="380"> | <img alt="Iris in peach, dark" src="examples/colors/peach/dark.svg" width="380"> |
-| `sage` | <img alt="Iris in sage, light" src="examples/colors/sage/light.svg" width="380"> | <img alt="Iris in sage, dark" src="examples/colors/sage/dark.svg" width="380"> |
-| `misty blue` | <img alt="Iris in misty blue, light" src="examples/colors/misty-blue/light.svg" width="380"> | <img alt="Iris in misty blue, dark" src="examples/colors/misty-blue/dark.svg" width="380"> |
-| `dusty rose` | <img alt="Iris in dusty rose, light" src="examples/colors/dusty-rose/light.svg" width="380"> | <img alt="Iris in dusty rose, dark" src="examples/colors/dusty-rose/dark.svg" width="380"> |
+Click one to see the whole card.
 
-`flower` can be:
+The `flower` can be:
 
 - `pink`, `violet`, `blue`, `gold`, `coral` or `white`
 - your own color, like `"#3572A5"`. Keep the quotes, or it won't be read.
 - `language`, for the color of the programming language you use most
 
+### Light and dark
+
+Iris draws a light card and a dark one every time. To give each visitor the one that matches their GitHub, use this in step 3 instead:
+
+```html
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="iris/dark.svg">
+  <img alt="Your Name. Iris, my tiny housemate, keeps me company." src="iris/light.svg" width="830">
+</picture>
+```
+
+If you'd like it to be evening for everybody, use the line from step 3 with `iris/dark.svg`.
+
 ### Songs
 
-Each line is a moment and a song, like `night: O Sanam by Lucky Ali`.
+<picture><source media="(prefers-color-scheme: dark)" srcset="examples/music/dark.svg"><img alt="Iris at night with big purple headphones on and its eyes closed, listening to O Sanam by Lucky Ali" src="examples/music/light.svg" width="830"></picture>
+
+Iris moves in with 78 songs, Indian and English pop, and picks one that fits the day. To swap in your own list, write a moment and a song on each line, like `night: O Sanam by Lucky Ali`.
 
 | Moment | When Iris plays it |
 | :-- | :-- |
@@ -161,29 +159,27 @@ Each line is a moment and a song, like `night: O Sanam by Lucky Ali`.
 | `weekend` | On Saturday and Sunday |
 | `bug` | For a day after you fixed a bug |
 | `star` | For a day after someone starred your work |
-| `night` | From 10 at night to 5 in the morning |
+| `night` | From 10 at night to 5 in the morning, with its eyes closed |
 
-Every new card has another song, and it only comes back after all the others in its list had their turn. The more songs you add, the longer that takes. Iris has 78 of its own, Indian and English pop. Your list takes their place. A card can't play sound, so visitors only see the title.
-
-### Holidays
-
-One per line: the month, the day, and what Iris says. Add the year if the date moves, like `2027-10-29 happy diwali!`. Your list takes the place of the two Iris starts with, so add them again if you want to keep them.
+Every new card has another song, and a song comes back only after the others in its list have had their turn. A card can't play sound, so visitors see the title and have to hum it themselves.
 
 ### News
 
-With `news: on`, Iris picks the top five stories on [Hacker News](https://news.ycombinator.com), without questions, quiet stories and words you don't want, and reads them on the card. Nobody checks the headlines before they are on your profile, so use `skip` for words you don't want there.
+<picture><source media="(prefers-color-scheme: dark)" srcset="examples/news/dark.svg"><img alt="Iris holds an open newspaper and reads out: Butterfly sits on name, nobody dares to move" src="examples/news/light.svg" width="830"></picture>
 
-There are two ways to let people open the stories. Use one or both.
+The headlines in this picture are ours. With `news: on`, Iris reads the top five stories on [Hacker News](https://news.ycombinator.com), leaving out questions and stories with few points. Nobody checks them before they are on your profile, so use `skip` for words you don't want there.
 
-**Link the card.** A click opens a page with all five, which Iris keeps for you:
+To let visitors open the stories, link the card, add a list, or do both.
+
+**Link the card.** A click opens a page with all five, which Iris keeps up to date:
 
 ```html
 <a href="iris/news.md">
-<img alt="Your Name. Iris, a small robot, keeps me company." src="iris/light.svg" width="830">
+<img alt="Your Name. Iris, my tiny housemate, keeps me company." src="iris/light.svg" width="830">
 </a>
 ```
 
-**Show a list.** Add these two lines to your README where you want it. Visitors see "Top 5 news curated by Iris today", and can open it:
+**Add a list.** Put these two lines in your README where you want it. Visitors see "Top 5 news curated by Iris today", and can open it:
 
 ```html
 <!-- iris:news -->
@@ -192,7 +188,30 @@ There are two ways to let people open the stories. Use one or both.
 
 Iris only ever changes what is between them.
 
-### Anything else
+### Holidays
+
+Write one per line: the month, the day, and what Iris says. Add the year if the date moves, like `2027-10-29 happy diwali!`. Your list takes the place of the two Iris starts with, so add them again if you want to keep them.
+
+## Try Iris on your computer
+
+You need Python 3.9 or newer, and nothing else.
+
+```sh
+python3 card.py --name "Your Name" --role "What you do" --move joyful --say "hello *there!*"
+```
+
+This saves `light.svg` and `dark.svg` in a folder called `iris`. Open one in your browser, then play:
+
+| Add | and Iris |
+| :-- | :-- |
+| `--move party` | throws confetti. The other moves are `chill`, `confident`, `excited` and `joyful`. |
+| `--say "one *more* thing"` | says it, with the words between stars in color |
+| `--water` | waters the plant |
+| `--waterings 3` | has a plant that is three waterings old |
+| `--song "*Yellow* by Coldplay"` | puts on its headphones |
+| `--headline "Something new"` | opens the newspaper |
+
+## Knock down a wall
 
 Fork this repository, change what you like, and use your own copy with `uses: your-username/iris-companion@main`.
 
@@ -203,29 +222,16 @@ Fork this repository, change what you like, and use your own copy with `uses: yo
 | `visitor.py` | The butterfly: its colors, its speed and where it goes |
 | `world.py` | What Iris says, how long each part takes, and its songs |
 | `card.py` | Where everything goes on the card |
+| `examples/draw.py` | The pictures on this page |
 
 `python3 -m unittest` tells you if something broke.
 
-## Try it on your computer
+## The small print
 
-You only need Python 3.9 or newer.
-
-```sh
-python3 card.py --name "Your Name" --role "What you do" --move joyful --say "hello there!"
-```
-
-This saves `dark.svg` and `light.svg` in a folder called `iris`. The moves are `chill`, `confident`, `excited`, `joyful` and `party`. Put stars around a word to color it, like `"hello *there!*"`. Add `--water` to see it water the plant, `--song "*Yellow* by Coldplay"` for some music, and `--headline "Something new"` for the newspaper. `--waterings 3` shows the plant at another step.
-
-## Good to know
-
-- Iris is two SVG files in your own repository, animated with CSS. There is no server and no account.
-- The butterfly takes a new way every day. It can sit on letters of the English alphabet. With another alphabet it flies by, and rests on the flower.
-- If a visitor has animations turned off, Iris stands still.
+- Iris is a pair of SVG files in your own repository, animated with CSS. It doesn't need a server or a sign-up.
 - When someone stars your work, their username is on your profile for about 12 hours.
-- GitHub may pause scheduled workflows after 60 days without activity in the repository. You can turn them back on in the Actions tab.
+- The butterfly takes a new way every day. It can sit on letters of the English alphabet. If your name is in another alphabet, it flies by and rests on the flower.
+- If a visitor has animations turned off, Iris stands still.
+- GitHub might pause scheduled workflows after 60 days without activity in the repository. You can turn them back on in the Actions tab.
 
-## Thanks
-
-- [Bricolage Grotesque](https://github.com/ateliertriay/bricolage) is the font, under the SIL Open Font License in `OFL.txt`.
-
-The code is under the MIT license.
+The code is under the MIT license. The font is [Bricolage Grotesque](https://github.com/ateliertriay/bricolage), under the SIL Open Font License in `OFL.txt`.
