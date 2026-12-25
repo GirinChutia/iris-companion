@@ -238,4 +238,6 @@ Fork this repository, change what you like, and use your own copy with `uses: yo
 - If a visitor has animations turned off, Iris stands still.
 - GitHub might pause scheduled workflows after 60 days without activity in the repository. You can turn them back on in the Actions tab.
 
+Iris was first inspired by [mochi-github](https://github.com/sohamd22/mochi-github) by [sohamd22](https://github.com/sohamd22).
+
 The code is under the MIT license. The font is [Bricolage Grotesque](https://github.com/ateliertriay/bricolage), under the SIL Open Font License in `OFL.txt`.
