@@ -270,6 +270,19 @@ class Drawing(unittest.TestCase):
         for waterings in range(1, 12):
             xml.dom.minidom.parseString(card.card("dark", me, dict(move="chill", lines=world.lines("chill", ["hi"])), waterings))
 
+    def test_a_phone_gets_a_taller_card(self):
+        scene = dict(move="joyful", lines=world.lines("joyful", ["hi", "*22* *commits*"], "*Yellow* by Coldplay", [["News", ""]]))
+        for me in ({"name": "Ada Lovelace", "role": "Writer", "fields": "Analytical engines, algorithms, poetry and a few more things"}, {"name": "Ada", "role": "", "fields": ""},
+                   {"name": "\u0917\u093f\u0930\u093f\u0928", "role": "<b>", "fields": "one"}, {"name": "A" * 60, "role": "B" * 90, "fields": "C" * 90}):
+            for theme in card.THEMES:
+                art = xml.dom.minidom.parseString(card.card(theme, me, scene, phone=True)).documentElement
+                left, top, wide, high = map(int, art.getAttribute("viewBox").split())
+                self.assertEqual((left + wide, top + high), (card.W, card.H))
+                self.assertGreater(high, wide * .9)
+                for text in art.getElementsByTagName("text"):
+                    if float(text.getAttribute("y")) < 0:
+                        self.assertGreater(float(text.getAttribute("y")) - float(text.getAttribute("font-size")), top)
+
     def test_the_words_are_on_the_card(self):
         me = {"name": "Ada", "role": "", "fields": ""}
         art = card.card("light", me, dict(move="chill", lines=world.lines("chill", ["hi there"], "Yellow", [["Breaking", ""], ["Again", ""]])))

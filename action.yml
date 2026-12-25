@@ -76,7 +76,7 @@ runs:
       env:
         IRIS_PATH: ${{ inputs.path }}
       run: |
-        files=("$IRIS_PATH/dark.svg" "$IRIS_PATH/light.svg" "$IRIS_PATH/stars.json")
+        files=("$IRIS_PATH/dark.svg" "$IRIS_PATH/light.svg" "$IRIS_PATH/dark-phone.svg" "$IRIS_PATH/light-phone.svg" "$IRIS_PATH/stars.json")
         for file in "$IRIS_PATH/news.md" README.md; do if [ -f "$file" ]; then files+=("$file"); fi; done
         git add -- "${files[@]}"
         if git diff --cached --quiet -- "${files[@]}"; then echo "nothing new"; exit 0; fi

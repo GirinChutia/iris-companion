@@ -28,6 +28,7 @@ W, H = 830, 300
 ROOM = 455   # how wide the big words can get before they reach the plant
 RIGHT = 786  # where Iris's words end: as far from the edge as the name is from the other one
 MOST = 320   # and how long a line of them can be
+LEFT, INSET = 424, 460   # on a phone, where the card starts and where the name does: the ledge fills it, and the name goes on top
 THEMES = {
     "light": dict(paper="#f4f0e8", text="#26211f", quiet="#5a524c"),
     "dark": dict(paper="#151417", text="#f1ece4", quiet="#a29b97"),
@@ -140,11 +141,11 @@ def typeface():
             'text{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;font-weight:500}.i{font-family:Bricolage,"Helvetica Neue",Arial,sans-serif;font-kerning:none}' % font)
 
 
-def line(words, x, y, size, color):
+def line(words, x, y, size, color, room_for=ROOM):
     """One line of text, made smaller if it would run into the plant."""
     if not words:
         return ""
-    size = min(size, ROOM / wide(words))
+    size = min(size, room_for / wide(words))
     return '<text%s x="%d" y="%d" font-size="%.1f" fill="%s">%s</text>' % (' class="i"' * visitor.knows(words), x, y, size, color, html.escape(words))
 
 
@@ -165,14 +166,51 @@ def title(name, y, color, dice):
     return out, letters
 
 
-def card(theme, me, scene, waterings=6, flower=None, seed=""):
-    """scene is what world.react returns: the move, every line of the round, and maybe that it's night or that there was a bug."""
+def wrapped(text):
+    """One line or two for a phone, and how big. The first one is as long as it can be, up to a comma if there is one."""
+    words = text.split()
+    for size in (17, 16, 15, 14):
+        ways = [parts for parts in ([" ".join(words[:i]), " ".join(words[i:])] for i in range(len(words), 0, -1)) if max(wide(part, size) for part in parts) <= MOST]
+        if ways:
+            return size, [part for part in next((parts for parts in ways if not parts[1] or parts[0].endswith(",")), ways[0]) if part]
+    return 14, [text]
+
+
+def above(me, t):
+    """The name and the lines below it, stacked up from the top of the ledge's side of the card. Returns where they start, too."""
+    lines, y, out = [], -14, ""
+    if me["fields"]:
+        size, parts = wrapped(me["fields"])
+        lines += [(part, size, t["quiet"], 22) for part in reversed(parts)]
+    if me["role"]:
+        lines.append((me["role"], 21, t["text"], 32 if lines else 0))
+    for i, (words, size, color, _) in enumerate(lines):
+        out += line(words, INSET, y, size, color, MOST)
+        y -= lines[i + 1][3] if i + 1 < len(lines) else 38
+    name = me["name"]
+    size = min(46, MOST / ((visitor.width(name) if visitor.knows(name) else len(name) * .6) or 1))
+    out += '<text%s x="%d" y="%d" font-size="%.1f" fill="%s" style="font-weight:700;letter-spacing:%.3fem">%s</text>' % (
+        ' class="i"' * visitor.knows(name), INSET - 2, y, size, t["text"], visitor.TIGHT / 1000, html.escape(name))
+    return '<g class="name">%s</g>' % out, y - 70
+
+
+def card(theme, me, scene, waterings=6, flower=None, seed="", phone=False):
+    """scene is what world.react returns: the move, every line of the round, and maybe that it's night or that there was a bug.
+
+    For a phone it is the same scene without its left side, and the name is above it. The butterfly keeps to the flower there.
+    """
     t, move, lines, bug = THEMES[theme], scene["move"], scene["lines"], scene.get("bug", False)
     dice = random.Random(seed)
     act = iris.play(move, random.Random(seed + move), lines, scene.get("night", False))
     waters = act["water"] is not None
     lower = 14 * (not me["role"]) + 14 * (not me["fields"])   # with less to say, the words sit a little lower
-    name, letters = title(me["name"], 142 + lower, t["text"], dice)
+    if phone:
+        name, top = above(me, t)
+        letters, left = [], LEFT
+    else:
+        name, letters = title(me["name"], 142 + lower, t["text"], dice)
+        top = left = 0
+    size = W - left, H - top
     words, talking = speak(lines, theme)
     guest, shine, flying, sat, total = visitor.visit(room.perch(waterings, waters), letters, theme, dice)
     for i, x, _ in letters:
@@ -185,8 +223,9 @@ def card(theme, me, scene, waterings=6, flower=None, seed=""):
         saying = (one["label"] + " " if one["label"] and (not i or one["label"] != lines[i - 1]["label"]) else "") + one["say"].replace("*", "")
         spoken += [saying] if saying not in spoken else []
     about = ". ".join(filter(None, (me["name"], me["role"], me["fields"]))) + ". Iris, a tiny housemate, says: " + ". ".join(spoken)
-    below = line(me["role"], 46, 186 + lower, 20, t["text"]) + line(me["fields"], 46, (214 if me["role"] else 186) + lower, 16, t["quiet"])
-    return f'''<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" role="img" aria-label="{html.escape(about)}">
+    below = "" if phone else line(me["role"], 46, 186 + lower, 20, t["text"]) + line(me["fields"], 46, (214 if me["role"] else 186) + lower, 16, t["quiet"])
+    corner = ' x="%d" y="%d"' % (left, top) if phone else ""
+    return f'''<svg xmlns="http://www.w3.org/2000/svg" width="{size[0]}" height="{size[1]}" viewBox="{left} {top} {size[0]} {size[1]}" role="img" aria-label="{html.escape(about)}">
 <style>
 {typeface()}{talking}
 .letter{{animation:arrive .9s backwards}}.name{{animation:arrive 1.2s .2s backwards}}
@@ -195,14 +234,14 @@ def card(theme, me, scene, waterings=6, flower=None, seed=""):
 </style>
 {iris.defs()}
 {room.defs(theme, flower)}
-<clipPath id="card"><rect width="{W}" height="{H}" rx="22"/></clipPath>
+<clipPath id="card"><rect{corner} width="{size[0]}" height="{size[1]}" rx="22"/></clipPath>
 <g clip-path="url(#card)">
-<rect width="{W}" height="{H}" fill="{t["paper"]}"/>
+<rect{corner} width="{size[0]}" height="{size[1]}" fill="{t["paper"]}"/>
 {room.behind(waters, waterings, flower, bug)}
 {shine}
 <g transform="translate({room.IRIS[0]} {room.IRIS[1]})">{iris.draw(act)}</g>
 {room.water(waters)}
-{room.grain(theme)}
+{room.grain(theme, left, top)}
 {name}{below}
 {words}
 {guest}
@@ -285,6 +324,7 @@ def main():
         flower = None if args.move else world.language(found)
     for theme in THEMES:
         save(os.path.join(args.out, theme + ".svg"), card(theme, me, scene, waterings, flower, seed))
+        save(os.path.join(args.out, theme + "-phone.svg"), card(theme, me, scene, waterings, flower, seed, phone=True))
     print("%s: %s" % (scene["move"], " / ".join(one["say"] or "(the plant)" for one in scene["lines"])))
 
 

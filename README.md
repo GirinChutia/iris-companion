@@ -134,16 +134,20 @@ The `flower` can be:
 - your own color, like `"#3572A5"`. Keep the quotes, or it won't be read.
 - `language`, for the color of the programming language you use most
 
-### Light and dark
+### Light, dark and phones
 
-Iris draws a light card and a dark one every time. To give each visitor the one that matches their GitHub, use this in step 3 instead:
+Iris draws four cards every time: a light one and a dark one, each in a wide version and a taller one for phones. To give each visitor the one that fits, use this in step 3 instead:
 
 ```html
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="iris/dark.svg">
+  <source media="(min-width: 601px) and (prefers-color-scheme: dark)" srcset="iris/dark.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="iris/dark-phone.svg">
+  <source media="(max-width: 600px)" srcset="iris/light-phone.svg">
   <img alt="Your Name. Iris, my tiny housemate, keeps me company." src="iris/light.svg" width="830">
 </picture>
 ```
+
+Keep the lines in this order, because the first one that fits is used. On a phone, your name is above Iris and the butterfly stays near the flower.
 
 If you'd like it to be evening for everybody, use the line from step 3 with `iris/dark.svg`.
 
@@ -200,7 +204,7 @@ You need Python 3.9 or newer, and nothing else.
 python3 card.py --name "Your Name" --role "What you do" --move joyful --say "hello *there!*"
 ```
 
-This saves `light.svg` and `dark.svg` in a folder called `iris`. Open one in your browser, then play:
+This saves the four cards in a folder called `iris`. Open one in your browser, then play:
 
 | Add | and Iris |
 | :-- | :-- |
@@ -228,7 +232,7 @@ Fork this repository, change what you like, and use your own copy with `uses: yo
 
 ## The small print
 
-- Iris is a pair of SVG files in your own repository, animated with CSS. It doesn't need a server or a sign-up.
+- Iris is a handful of SVG files in your own repository, animated with CSS. It doesn't need a server or a sign-up.
 - When someone stars your work, their username is on your profile for about 12 hours.
 - The butterfly takes a new way every day. It can sit on letters of the English alphabet. If your name is in another alphabet, it flies by and rests on the flower.
 - If a visitor has animations turned off, Iris stands still.

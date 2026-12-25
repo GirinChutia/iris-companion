@@ -76,8 +76,8 @@ def defs(theme, flower=None):
         '<image width="200" height="200" href="data:image/png;base64,%s"/></pattern>' % tile))
 
 
-def grain(theme):
-    return '<rect width="%d" height="%d" fill="url(#grain)" opacity="%s"/>' % (W, H, .3 if theme == "dark" else .42)
+def grain(theme, left=0, top=0):
+    return '<rect%s width="%d" height="%d" fill="url(#grain)" opacity="%s"/>' % (' x="%d" y="%d"' % (left, top) if left or top else "", W - left, H - top, .3 if theme == "dark" else .42)
 
 # ---------------------------------------------------------------- the plant
 
